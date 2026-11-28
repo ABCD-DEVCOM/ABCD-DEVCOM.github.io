@@ -122,20 +122,64 @@ abcd_add_hook(string $hook, callable $cb, int $priority = 10): void
 ```
 
 ### Executing a Hook (`abcd_run_hook`)
-*For Core Contributors:* Use this function to create injection points within the ABCD core.
+*For Core Contributors:* Use this function to create injection points within the ABCD core (filter style).
 
 ```php
 /**
- * @param string $hook The name of the hook.
- * @param mixed  $data Optional data to pass to the callbacks (Filters).
+ * @param string $hook    The name of the hook.
+ * @param mixed  $data    Optional data to pass to the callbacks (Filters).
+ * @param mixed  ...$args Optional read-only context passed after $data.
  * @return mixed The modified data or output.
  */
-abcd_run_hook(string $hook, mixed $data = null): mixed
+abcd_run_hook(string $hook, mixed $data = null, mixed ...$args): mixed
 ```
+
+Each callback receives the current `$data` followed by any extra context arguments, and **must return** the (possibly modified) `$data`. The extra arguments are informational only: changing them inside a callback has no effect on the core.
+
+```php
+// Core side: pass the HTML to be filtered plus a context array
+echo abcd_run_hook('circulation_user_panel', '', ['user_code' => $user, 'loans' => 3]);
+
+// Plugin side: the second parameter receives the context
+abcd_add_hook('circulation_user_panel', function (string $html, array $ctx = []): string {
+    return $html . '<p>Active loans: ' . (int) ($ctx['loans'] ?? 0) . '</p>';
+});
+```
+
+> **Backward compatibility:** Callbacks written for older versions (with a single parameter) keep working, because PHP silently ignores extra arguments passed to user-defined functions and closures. Do not register native PHP functions (e.g., `'trim'`) directly on hooks that send context; wrap them in a closure instead.
+
+### Firing an Event (`abcd_do_action`)
+*For Core Contributors:* Use this function to notify plugins that something **has already happened** (a loan, a return, a renewal, a sanction...). It is used right after the core has written the transaction to the database.
+
+```php
+/**
+ * @param string $hook    The name of the event.
+ * @param array  $context Event data (see the payload tables in the Hook Reference).
+ */
+abcd_do_action(string $hook, array $context = []): void
+```
+
+Differences from `abcd_run_hook`:
+
+* Callbacks receive **only** the `$context` array.
+* The return value of the callbacks is **ignored**. An event cannot change or cancel the operation.
+* Any exception thrown by a callback is caught and written to the PHP error log (`ABCD plugin hook '<name>' failed: ...`), and the next callbacks still run. A faulty plugin therefore never breaks the circulation flow.
+
+Plugins register event callbacks with the same `abcd_add_hook()` function and the same priority rules.
+
+### Hook Types at a Glance
+
+| Type | Core function | Callback signature | Return value |
+| --- | --- | --- | --- |
+| **Filter** | `abcd_run_hook($hook, $data, ...$args)` | `function ($data, ...$args)` | Required: the modified `$data` (HTML, array, URL...) |
+| **Action** | `abcd_run_hook($hook)` | `function ($data = null)` | Usually echoed or ignored |
+| **Event** | `abcd_do_action($hook, $context)` | `function (array $context): void` | Ignored; exceptions are caught and logged |
+
+> **Tip:** Core injection points always check `function_exists('abcd_run_hook')` / `function_exists('abcd_do_action')` before calling them, so the core keeps working even if the hook system is not loaded.
 
 ## 5. Hook Reference
 
-Below is the current list of available hooks within the ABCD ecosystem, divided by module. *(Note: As the ABCD API expands, more hooks for cataloging, circulation, and OPAC intervention will be documented here).*
+Below is the current list of available hooks within the ABCD ecosystem, divided by module. *(Note: As the ABCD API expands, more hooks for cataloging and OPAC intervention will be documented here).*
 
 ### Core Hooks (`/central/`)
 
@@ -155,6 +199,113 @@ Below is the current list of available hooks within the ABCD ecosystem, divided 
 | `abcd_menu_home_action` | Filter | `central/dataentry/menu_main.php` | Intercepts the JavaScript action of the DataEntry Home button to handle contextual routing inside iframes. |
 | `dataentry_toolbar_search` | Filter | `central/dataentry/menu_main.php` | *(Added in v4.1.0)* Fires immediately after the `busqueda_palabras` quick-search input in the cataloging toolbar. Ideal for injecting advanced search triggers or contextual tool buttons. |
 | `dataentry_footer` | Filter | `central/dataentry/menu_main.php` | *(Added in v4.1.0)* Fires right before the closing `</body>` tag of the cataloging toolbar frame. Ideal for injecting hidden modals, slide-out sidebars, stylesheets, and scripts into the DataEntry interface. |
+
+### Circulation, Statistics and Acquisitions Hooks
+
+*(Added after v4.1.0)* These hooks allow plugins to react to loan transactions, take over the delivery of notices, and add their own panels to the Circulation, Statistics and Acquisitions modules.
+
+| Hook Name | Type | Location | Description |
+| --- | --- | --- | --- |
+| `circulation_loan_created` | Event | `central/circulation/functions.php` (`ProcesarPrestamo()`) | Fires after a new loan is written to the `trans` database. |
+| `circulation_item_returned` | Event | `central/circulation/devolver_ex.php` | Fires after a loan is closed (item returned). |
+| `circulation_loan_renewed` | Event | `central/circulation/renovar_ex.php` | Fires after a loan is renewed and the new due date is saved. |
+| `circulation_sanction_applied` | Event | `central/circulation/sanctions_inc.php` (`Sanciones()`) | Fires after a fine and/or suspension is recorded in the `suspml` database. |
+| `circulation_mail_send` | Filter | `central/output_circulation/correos.php` | Fires for each notice (overdue, reservation...) before it is e-mailed. Plugins can change the recipient, subject or body, or deliver the message themselves (HTML template, SMS, WhatsApp, queue...). |
+| `circulation_user_panel` | Filter | `central/circulation/panel_loans.php` | Appends HTML to the borrower's loan panel, after the native buttons. Receives the borrower context. |
+| `circulation_menu` | Filter | `central/common/menucirculation.php` | Appends HTML (boxes, buttons) to the Circulation home page. |
+| `acquisitions_menu` | Filter | `central/common/menuacquisitions.php` | Appends HTML (boxes, buttons) to the Acquisitions home page. |
+| `statistics_panel` | Filter | `central/statistics/tables_generate.php` | Appends panels (charts, dashboards) to the Statistics page, below the statistics menu. Receives the selected database. |
+
+All UI hooks (`circulation_user_panel`, `circulation_menu`, `acquisitions_menu`, `statistics_panel`) start with an empty string: each callback must return the received HTML plus its own markup. The core echoes the final result.
+
+#### Event payloads
+
+Dates and times are passed exactly as stored in the `trans` database (dates usually in ISIS format `YYYYMMDD`).
+
+**`circulation_loan_created`**
+
+| Key | Description |
+| --- | --- |
+| `user_code` | Borrower code. |
+| `user_type` | Borrower type (user category). |
+| `inventory` | Inventory number of the lent copy. |
+| `control_number` | Control number of the bibliographic record. |
+| `database` | Catalog database of the item. |
+| `object_type` | Object (item) type. |
+| `call_number` | Call number. |
+| `title` | Title of the item. |
+| `loan_date` / `loan_time` | Loan date and time. |
+| `due_date` / `due_time` | Due date and time. |
+| `reservation_mfn` | MFN of the reservation fulfilled by this loan, or an empty string. |
+| `library` | Current library (`$_SESSION["library"]`), or an empty string. |
+| `operator` | Login of the operator who made the loan. |
+
+**`circulation_item_returned`**
+
+| Key | Description |
+| --- | --- |
+| `mfn` | MFN of the transaction record in `trans`. |
+| `user_code` / `user_type` | Borrower code and type. |
+| `inventory` | Inventory number of the returned copy. |
+| `control_number` / `database` / `object_type` | Bibliographic record, catalog database and object type. |
+| `loan_date` / `due_date` | Original loan and due dates. |
+| `return_date` | Return date. |
+| `overdue_days` | Days overdue (`0` if returned on time). |
+| `reserved_for` | Code of the borrower who reserved this item, if any (empty string otherwise). |
+| `reserved_until` | Expiry date of that reservation, if any. |
+| `operator` | Login of the operator. |
+
+**`circulation_loan_renewed`**
+
+| Key | Description |
+| --- | --- |
+| `mfn` | MFN of the transaction record in `trans`. |
+| `user_code` / `user_type` | Borrower code and type. |
+| `inventory` / `control_number` / `database` / `object_type` | Item identification. |
+| `renewal_date` | Date and time of the renewal. |
+| `previous_due_date` | Due date before the renewal. |
+| `due_date` | New due date. |
+| `renewals_before` | Number of renewals the loan had before this one. |
+| `source` | Where the renewal came from (`vienede` parameter: `ABCD` for the staff interface, `ecta_web` for the OPAC "My Library"). |
+| `operator` | Login of the operator (empty when not available). |
+
+**`circulation_sanction_applied`**
+
+| Key | Description |
+| --- | --- |
+| `user_code` / `user_type` | Borrower code and type. |
+| `inventory` / `control_number` / `database` / `object_type` | Item identification. |
+| `due_date` | Due date of the late loan. |
+| `overdue_days` | Days overdue. |
+| `fine` | Total fine amount recorded. |
+| `suspension_days` | Total suspension days recorded. |
+| `operator` | Login of the operator. |
+
+#### Filter data
+
+**`circulation_mail_send`** receives one array per notice and must return it:
+
+| Key | Description |
+| --- | --- |
+| `to` | Recipient e-mail address. |
+| `name` | Recipient name. |
+| `body` | Message body produced by the notice format (PFT). |
+| `subject` | Subject (default: `SUBJECT` from the mail configuration). |
+| `mfn` | MFN of the record that generated the notice. |
+| `base` | Database used to generate the notices. |
+| `pft` | Format (PFT) used to build the body. |
+| `handled` | `false` by default. Set to `true` when the plugin delivers the message itself; ABCD will then **not** send the e-mail. |
+| `sent` | Set to `true` (together with `handled`) when the plugin delivered the message successfully, so it is counted as sent. |
+
+If `handled` stays `false`, ABCD sends the e-mail with the (possibly modified) `to`, `name`, `body` and `subject` through PHPMailer or PHP `mail()`, as configured.
+
+**Context of the UI hooks** (second callback argument):
+
+| Hook | Context keys |
+| --- | --- |
+| `circulation_user_panel` | `user_code`, `loans` (number of active loans), `fines` (number of pending fines), `suspensions` (number of active suspensions) |
+| `statistics_panel` | `base` (selected database) |
+| `circulation_menu`, `acquisitions_menu` | *(no context)* |
 
 ### OPAC Hooks (`/opac/`)
 
@@ -348,6 +499,78 @@ abcd_add_hook('dataentry_footer', function(string $html): string {
     $assets  = '<link rel="stylesheet" href="../../content/plugins/like-winisis/assets/css/like-winisis.css">';
     $assets .= '<script src="../../content/plugins/like-winisis/assets/js/like-winisis.js"></script>';
     return $html . $assets;
+});
+```
+
+### Example 4: Reacting to Circulation Events (Webhook)
+Send every new loan and return to an external system. Event callbacks receive only the context array, and their return value is ignored.
+
+**File:** `content/plugins/my_plugin/plugin-bootstrap.php`
+```php
+<?php
+function my_plugin_notify(string $event, array $ctx): void
+{
+    $ch = curl_init('https://example.org/abcd-webhook');
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => json_encode(['event' => $event, 'data' => $ctx]),
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 3, // keep the circulation desk fast
+    ]);
+    curl_exec($ch);
+    curl_close($ch);
+}
+
+abcd_add_hook('circulation_loan_created', function (array $ctx): void {
+    my_plugin_notify('loan_created', $ctx);
+});
+
+abcd_add_hook('circulation_item_returned', function (array $ctx): void {
+    if ($ctx['overdue_days'] > 0) {
+        my_plugin_notify('late_return', $ctx);
+    }
+});
+```
+
+> Events run synchronously inside the circulation request. Keep callbacks short (low timeouts, or write to a queue/file and process it later) so the loan desk is not slowed down.
+
+### Example 5: Delivering Notices by SMS (`circulation_mail_send`)
+Take over the delivery of a notice when the borrower has a phone number; otherwise, let ABCD send the e-mail as usual.
+
+```php
+<?php
+abcd_add_hook('circulation_mail_send', function (array $mail): array {
+    $phone = my_plugin_find_phone($mail['to']); // your own lookup
+
+    if ($phone !== null) {
+        $mail['handled'] = true;                  // ABCD will not send the e-mail
+        $mail['sent']    = my_plugin_send_sms($phone, strip_tags($mail['body']));
+        return $mail;
+    }
+
+    // Just adjust the e-mail and let ABCD send it
+    $mail['subject'] = '[Library] ' . $mail['subject'];
+    return $mail;
+});
+```
+
+### Example 6: Adding a Widget to the Borrower Panel
+UI hooks receive the HTML built so far and, when available, a context array.
+
+```php
+<?php
+abcd_add_hook('circulation_user_panel', function (string $html, array $ctx = []): string {
+    if (($ctx['fines'] ?? 0) > 0) {
+        $url = '/content/plugins/my_plugin/?action=pay&user=' . urlencode($ctx['user_code']);
+        $html .= '<a class="bt bt-green" href="' . htmlspecialchars($url) . '">';
+        $html .= '<i class="fas fa-credit-card"></i> Pay fines online</a>';
+    }
+    return $html;
+});
+
+abcd_add_hook('statistics_panel', function (string $html, array $ctx = []): string {
+    return $html . '<div id="my-plugin-chart" data-base="' . htmlspecialchars($ctx['base'] ?? '') . '"></div>';
 });
 ```
 
