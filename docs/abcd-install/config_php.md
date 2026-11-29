@@ -50,7 +50,18 @@ if (stripos($_SERVER["SERVER_SOFTWARE"],"Win") > 0) {
 
 **Action:** Adjust these paths to precisely match your server's directory structure. Forgetting to do this is a very common installation error.
 
-### Step 3: Emergency Login (For Maintenance Only)
+### Step 3: Location of the Database Parameter Files
+
+Each database has a parameter file `<base>.par` (and, for iAH, a `<BASE>.def`). The variable `$actparfolder` chooses where they are kept:
+
+```php
+$actparfolder = "par/";   // default: all parameter files in bases/par/
+// $actparfolder = "";    // each database keeps them in its own folder bases/<base>/
+```
+
+ABCD finds the files in both locations with either value; the setting decides which location is preferred and where new databases are created. Keep the default unless you want portable databases that can be copied with their own folder only. See [Database Parameter Files](../abcd-advanced/database-structure/parameter-files.md) for details.
+
+### Step 4: Emergency Login (For Maintenance Only)
 
 At the end of the `config.php` file, you will find variables for an emergency login.
 

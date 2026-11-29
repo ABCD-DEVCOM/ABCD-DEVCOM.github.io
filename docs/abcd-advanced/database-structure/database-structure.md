@@ -18,6 +18,7 @@ Each database resides in a subfolder within the `bases` directory of your ABCD i
 - **loans/**: Specific configuration and display rules for the circulation/loans module.
 - **opac/**: Configuration and structure specific to the public search interface.
 - **pfts/**: Print formats, advanced search forms, and statistics definitions.
+- **`<base>.par`** and **`<BASE>.def`** (optional): the database parameter files, when the database keeps them in its own folder instead of `bases/par/`. See [Database Parameter Files](parameter-files.md).
 
 ---
 
