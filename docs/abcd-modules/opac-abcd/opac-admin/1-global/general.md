@@ -19,6 +19,8 @@ This interface is the primary way to configure the behavior and look of your por
 ![Parameters](../../../../media/abcd-modules/opac-abcd/opac-admin/editor-opac-def.png)
 
 ### Visual Identity
+* **Theme (`OPAC_THEME`):** The first option of the *Appearance* panel. Choose which theme from `opac/templates/` the portal uses. The list is built from the theme folders found on the server; `default` keeps the traditional OPAC look. See [OPAC Themes](../2-appearance/themes.md).
+
 * **Logo:** You can upload an image file (PNG, JPG) directly through the interface to replace the site logo.
 ![Logo](../../../../media/abcd-modules/opac-abcd/opac-admin/opac-layout-logo.png)
 
@@ -50,9 +52,9 @@ Here is what each parameter controls:
   The threshold limit (default is `3500`). If a broad search returns more records than this limit, the system bypasses the heavy relevance scoring and performs a fast fallback sort by MFN (chronological order of entry). 
   *Important:* This does **not** hide records or truncate the total count. The user will still see the exact total (e.g., "12,015 records found"), but a transparent warning message will appear suggesting they refine their search with more specific keywords to enable relevance ranking.
 * **`RELEVANCE_CACHE_ENABLED` (Y/N):** 
-  Enables the temporary storage of the heavy sorting operations for search results. This drastically speeds up pagination, sorting changes, and format switching within the same search session by preventing the server from recalculating the entire array on every page click.
+  Enables the temporary storage of the heavy sorting operations for search results. This drastically speeds up pagination, sorting changes, and format switching within the same search session by preventing the server from recalculating the entire array on every page click. Since the version after v4.1.0, the facet counts of a search are cached under the same switch, so changing pages does not recount the facets either.
 * **`RELEVANCE_CACHE_TTL` (Integer):** 
-  Cache Time-To-Live in seconds (default is `300`, which equals 5 minutes). Determines how long the sorted cache remains valid before the system discards it and forces a fresh database query.
+  Cache Time-To-Live in seconds (default is `300`, which equals 5 minutes). Determines how long the sorted cache remains valid before the system discards it and forces a fresh database query. This value is honoured per entry (older versions always used the general one-hour cache lifetime). The same TTL applies to cached facets.
 
 ---
 
@@ -60,6 +62,10 @@ Here is what each parameter controls:
 **Access:** **Global Parameters** > **Cache Management** (Bottom of the page)
 
 To improve performance, the OPAC caches search results (including relevance scoring arrays), facet calculations, and configuration arrays in the `opac/cache/` directory.
+
+:::info Changed after v4.1.0
+Up to v4.1.0 the relevance cache was written but never read back, because the stored data did not match the format the reader expected. It now works as described: page 2, 3... of the same search reuse the sorted list instead of querying every database again.
+:::
 
 ### When to Clear Cache?
 You should click the **"Clean Cache"** button if:
@@ -89,6 +95,7 @@ The GUI described above writes to this INI file located in `bases/opac_conf/opac
 ```ini
 [OPAC]
 OpacHttp=http://localhost:9090/opac/
+OPAC_THEME=default
 Logo=logoabcd.png
 link_logo=[http://my-library.org](http://my-library.org)
 TituloPagina=My Library Catalog
@@ -107,6 +114,8 @@ RELEVANCE_CACHE_TTL=300
 :::warning 
 URL Configuration
 The parameter **`OpacHttp`** is critical. It must match your server's public URL exactly. If images break or AJAX searches fail, check this value in the file manually.
+
+Since the version after v4.1.0, the search autocomplete also uses `OpacHttp` to find its endpoint. Installations where the OPAC is the root of the domain (for example `https://catalog.example.org/` with Central on another port or subdomain) only need `OpacHttp=https://catalog.example.org/`; editing `autocompletar.js` by hand is no longer necessary. If `OpacHttp` is empty, the script falls back to the old behaviour (everything before `/opac` in the address).
 :::
 
 ---
