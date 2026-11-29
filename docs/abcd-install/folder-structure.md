@@ -43,7 +43,7 @@ Contains the web application code. **Do not modify files here** unless you are a
 
 This is the most important folder for backups. It contains all bibliographic records and local configurations.
 
-* **`par/`**: Parameter files defining database locations.
+* **`par/`**: Parameter files (`<base>.par`, `<BASE>.def`) defining database locations, plus user profiles (`profiles/`) and `syspar.par`. A database can also keep its `.par` in its own folder; see [Database Parameter Files](../abcd-advanced/database-structure/parameter-files.md).
 * **`lang/`**: Translation messages (if customized).
 * **`[database_name]/`**: Each database (e.g., `books`, `users`) has its own folder here containing:
 * `data/`: The Master File (`.mst`) and Inverted File (`.xrf`, `.cnt`).
