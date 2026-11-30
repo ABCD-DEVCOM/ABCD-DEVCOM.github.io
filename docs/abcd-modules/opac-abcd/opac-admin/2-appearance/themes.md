@@ -9,7 +9,7 @@ sidebar_position: 5
 Starting with the version after v4.1.0, the OPAC has a **theme system**, similar to the one used by Omeka or WordPress. A theme is a folder under `opac/templates/` that holds the files responsible for the look of the portal (page parts, CSS, images and small PHP hooks). The search engine, the ISIS/WXIS calls and the configuration stay outside the theme, so the same catalogue can be presented as a traditional library OPAC, a museum collection, an archive or a photo album just by switching the theme.
 
 :::info Work in progress
-The foundation is in place: theme selection, inheritance and the functions that themes use. The current OPAC layout is now the **`default`** theme. The page parts (header, results, record display, secondary pages) are being moved into the theme folder step by step, without visual changes. Until then, a new theme can already override CSS, the views that live in `templates/default/views/`, and add hooks.
+The foundation is in place: theme selection, inheritance and the functions that themes use. The current OPAC layout is now the **`default`** theme. The page header and footer are already in the theme; the other parts (results, record display, secondary pages) are being moved into the theme folder step by step, without visual changes. A new theme can already override the CSS, the page skeleton (`layout/`), the search box and modals (`partials/`), the views in `views/`, and add hooks.
 :::
 
 ## 1. Choosing the theme
@@ -37,6 +37,8 @@ opac/templates/
 │   ├── functions.php        ← optional: hooks of the theme
 │   ├── assets/
 │   │   └── css/theme.css    ← optional: loaded automatically
+│   ├── layout/              ← page skeleton (html_head, page_start, page_end)
+│   ├── partials/            ← search box and modals
 │   └── views/               ← page parts (record_card.php, nav_pages.php, ...)
 └── museum/                  ← your theme
     ├── theme.def

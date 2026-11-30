@@ -120,6 +120,22 @@ Hooks currently available in the OPAC:
 
 Callbacks receive the current data and must return it (modified or not). See [Plugins](../plugins/plugins.md) for priorities and more details.
 
+## Page layout
+
+Since part 2 (ABCD2 #804), the page skeleton is also part of the theme. `head.php` and `head-my.php` load the configuration, send the HTTP headers and check access, then include:
+
+| File | Content |
+|---|---|
+| `layout/html_head.php` | `<html>`, `<head>` and the opening `<body>` (shared by `head.php` and `head-my.php`) |
+| `layout/page_start.php` | top bar, main containers, sidebar (facets) and search box |
+| `layout/page_end.php` | footer scripts, the `opac_footer_end` hook and the end of the document |
+| `partials/search_box.php` | box with the search form chosen by the engine (`$search_form_file`) |
+| `partials/modals/*.php` | `record_detail`, `reserve_confirm`, `processing`, `permalink`, `login` |
+
+`views/footer.php` closes the containers, prints the footer and includes the modals and `layout/page_end.php`.
+
+The data these files print is prepared by `opac/functions/layout.php`: `opac_menu_items()` (`menu.info`), `opac_footer_data()` (`footer.info` and `side_bar.info`), `opac_home_query()`, `opac_online_services_enabled()`, `opac_user_first_name()`, `opac_show_login_modal()` and `opac_turnstile_enabled()`. A theme should call these functions instead of reading the files itself.
+
 ## Views of the `default` theme
 
 `opac/templates/default/views/` currently contains: `content_home.php`, `dropdown_db.php`, `footer.php`, `nav_pages.php`, `record_card.php`, `search_header.php`, `sidebar.php`, `sort_dropdown.php` and `topbar.php`. A theme can override any of them by placing a file with the same relative path in its own folder.
@@ -131,7 +147,7 @@ While the migration is in progress, some of these views still hold engine logic 
 ## Roadmap
 
 1. Foundation: theme selection, inheritance, `theme_asset_url`, `render_template`, hooks (done).
-2. Page skeleton: split `head.php` and `footer.php` into layout, partials and modals.
+2. Page skeleton: `head.php` and `footer.php` split into layout, partials and modals (done).
 3. Results list.
 4. Search forms and facets.
 5. Record detail and selection.
