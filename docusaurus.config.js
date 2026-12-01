@@ -124,6 +124,8 @@ const config = {
           editUrl: 'https://github.com/ABCD-DEVCOM/ABCD-DEVCOM.github.io/tree/main/',
         },
         blog: {
+          blogSidebarCount: 'ALL',
+          blogSidebarTitle: 'All posts',
           showReadingTime: true,
           showLastUpdateTime: true,
           feedOptions: {
