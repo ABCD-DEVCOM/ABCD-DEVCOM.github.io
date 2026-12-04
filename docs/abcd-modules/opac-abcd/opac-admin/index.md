@@ -18,7 +18,7 @@ The OPAC is highly customizable. Almost every aspect—from the logo to the sear
 <Video src="https://www.youtube.com/embed/iQQDEAl5MP4" />
 
 
-1.  Log in to the **Central Module** as a Superuser.
+1.  Log in to the **Central Module** with a user that has the **CENTRAL_ALL** permission (system administrator). Other users cannot open the OPAC settings.
 
 ![Central Module](../../../media/abcd-modules/opac-abcd/opac-admin/opac-admin-001.png)
 
@@ -27,20 +27,41 @@ The OPAC is highly customizable. Almost every aspect—from the logo to the sear
 ![OPAC Configuration](../../../media/abcd-modules/opac-abcd/opac-admin/opac-admin-002.png)
 
 
-3.  This opens the **OPAC Back-Office** (`conf_opac_menu.php`).
+3.  This opens the **OPAC Back-Office**, starting with the dashboard (`settings/opac/index.php`).
 
-![OPAC Back-Office](../../../media/abcd-modules/opac-abcd/opac-admin/opac-admin-panel.png)
+![OPAC dashboard](../../../media/abcd-modules/opac-abcd/opac-admin/settings/dashboard.png)
+
+### What the dashboard shows
+
+| Area | Content |
+| :--- | :--- |
+| **Open the OPAC** | Opens the public OPAC in a new tab. |
+| **OPAC Configuration Diagnosis** | Number of errors and warnings found by the [Diagnostics](./4-tools/diagnostics.md), with the first problems and a link to the full report. |
+| **Theme** | Theme of the OPAC, with a link to the [theme manager](./2-appearance/themes.md#5-theme-manager). |
+| **Available databases** | Databases published in the current language. |
+| **Available interface languages** | Languages offered to the visitors. |
+| **Online services** | Whether the online statement, renewals and reservations are on (see [Circulation Services](./1-global/circulation.md)). |
+| **Setup e-mail** | Whether the [e-mail settings](./1-global/email-config.md) were saved. |
+| **Shortcuts** | The most used pages: Parameters, Themes, Styles, First page, top menu, footer, databases, analytics and this documentation. |
+| **Databases of the OPAC** | One line per database: its theme, whether it has a [home page](./3-databases/database-home.md), the result of the diagnostics, a **Configure** button and a link to the database in the OPAC. |
+| **Latest changed files** | The configuration files changed most recently, useful to see what was edited and when. |
+
+The menu on the left gives access to every page.
 
 ## Key Configuration Areas
 
 The configuration menu is divided into logical sections:
 
-1.  **[General Configuration](./general.md):** Define the visual identity (Logo, Title) and global behavior (Languages, Charsets).
-2.  **[Databases](./databases.md):** Select which databases are published to the OPAC and define their paths.
+1.  **[General Configuration](./1-global/general.md):** Define the visual identity (Logo, Title) and global behavior (Languages, Charsets).
+2.  **[Databases](./3-databases/databases.md):** Select which databases are published to the OPAC and define their paths.
 3.  **Search & Display:** Configure how users find records (Facets, Advanced Search) and how results look (PFTs).
-4.  **Info & Layout:** Manage the sidebar menus, footer, and informational pages (About, Help).
+4.  **Info & Layout:** Manage the [home page](./2-appearance/cms-layout.md), the sidebar menus, footer and the [themes](./2-appearance/themes.md).
 
 :::info
-Changes made in this module affect the `opac.def` and `*.def` files located in the `bases/opac/` folder.
+Changes made in this module affect the `opac.def` and `*.def` files located in the `bases/opac_conf/` folder, and the `opac/` folder of each database.
 
+:::
+
+:::note Security
+Every page of the OPAC settings checks the **CENTRAL_ALL** permission, and forms are saved only when they come from the same session (a hidden token is sent with them). If you see *"Not saved: the form did not come from this session"*, open the page again and repeat the change.
 :::

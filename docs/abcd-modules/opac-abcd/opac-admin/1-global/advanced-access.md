@@ -35,6 +35,8 @@ Strict mode prevents users from accessing the OPAC without specifying a context 
 $opac_strict_mode = true; // Blocks access if ?ctx= is missing
 ```
 
+With strict mode on, the OPAC also hides the "Search all collections" link shown beside the selected database, for institutions that require each database to be consulted separately.
+
 **Step 3: Define the Context Map**
 This is the most important step. You define an array where the **key** is the URL alias and the **value** is the full physical path to the `bases` folder for that client.
 

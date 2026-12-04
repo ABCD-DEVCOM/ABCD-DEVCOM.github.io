@@ -65,8 +65,13 @@ const config = {
           lastVersion: 'current',
           versions: {
             current: {
-              label: '4.1.0', 
+              label: '4.2.0 (next)', 
               path: '',       
+              banner: 'none',
+            },
+            '4.1.0': {
+              label: '4.1.0',
+              path: '4.1.0',
               banner: 'none',
             },
             '4.0.0': {
