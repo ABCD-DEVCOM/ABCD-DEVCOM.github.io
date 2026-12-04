@@ -6,59 +6,64 @@ sidebar_position: 9
 
 # Configuration Diagnostics
 
-The **OPAC Diagnostics** tool is an automated auditing script designed to check the integrity of your installation. It scans the server's directory structure to ensure that all essential configuration files (`.def`, `.tab`, `.pft`, `.xis`) exist and are accessible.
+The **OPAC Diagnostics** page checks the installation and the configuration of each database of the OPAC. Each line says what was checked, why it matters and what to do, with a button that opens the page that fixes it.
 
-**Access:** **OPAC Configuration** > **Diagnostics** (`diagnostico.php`)
+**Access:** **OPAC Configuration** > **Diagnostics** (`diagnostico.php`). The same checks feed the summary card of the [dashboard](../index.md#what-the-dashboard-shows).
 
-## 1. What Does It Check?
+![Diagnostics](../../../../media/abcd-modules/opac-abcd/opac-admin/settings/diagnostics.png)
 
-The script performs a three-level integrity check:
+## 1. Levels
 
-### A. Global Structure & WXIS
-It verifies if the core system components are operational:
-* **Master Files:** Checks for `opac.def`, `bases.dat`, and `lang.tab`.
-* **Search Engine (WXIS):** Confirms the existence of executable scripts in `dataentry/wxis/opac/` (e.g., `buscar.xis`, `inicializar_bd.xis`). If these are missing, the search will fail.
-* **Language Directories:** Verifies if the translation folders (`en`, `es`, `pt`, `fr`) exist within `bases/opac_conf/`.
-
-### B. Per-Database Configuration
-The system iterates through the `bases.dat` list and, for each active database, checks if the specific configuration files exist inside each language folder (`bases/[db_name]/opac/[lang]/`).
-
-Files checked include:
-* **Definition:** `[base].def` (General settings).
-* **Advanced Search:** `[base]_avanzada.tab` (Search form rows).
-* **Display Formats:** `[base]_formatos.dat` and their respective `.pft` files (e.g., `select_record.pft`).
-* **Facets:** `[base]_facetas.dat` (Side filters).
-* **Toolbar:** `record_toolbar.tab` (Action buttons like Print/Reserve).
-
-### C. OAI-PMH Readiness
-Checks if the database has the necessary files for metadata export and interoperability:
-* **XML Mapping:** `marcxml.pft` (Essential for the OAI Provider).
-* **Schema:** `marc_sch.xml`.
-
----
-
-## 2. Interpreting the Report
-
-When running the diagnostics, the system displays a checklist with visual indicators:
-
-* **✅ (Green Check):** The file exists and is correct.
-* **❌ (Red Cross):** The file is mandatory but missing. This will likely cause errors in the public interface.
-* **OAI Warnings:** If XML files are missing, the system warns you, but the OPAC will continue to function (only XML export will fail).
-
----
-
-## 3. Auto-Fix Tools
-
-One of the main advantages of this module is that it doesn't just point out errors; it offers quick solutions.
-
-If a file is missing, the script often displays an **Action Button** next to the error:
-
-| Button / Action | Function |
+| Level | Meaning |
 | :--- | :--- |
-| **Copy From...** | Allows you to copy a configuration file from another existing database or another language folder. |
-| **Create Now** | For standard files (like `marcxml.pft`), the system can generate a generic template automatically. |
-| **Download** | For binary files or standard templates, it offers a link to download the original from the official repository. |
+| **Error** | Part of the OPAC does not work until it is fixed. |
+| **Warning** | The OPAC works, but a feature will be missing. |
+| **Optional** | File not created; only needed if you want that feature. |
+| **OK** | Found and correct. |
+
+The top of the page shows the number of errors and warnings and lists them, so you do not have to look for them in the tables.
+
+## 2. What is checked
+
+### Installation
+* `config_opac.php`, the folder `opac_conf` and `opac.def`.
+* The address of the OPAC (`OpacHttp`), with an **Open** button to check that the OPAC appears.
+* The folder of the OPAC programs (`$ABCD_scripts_path` + `$opac_path`) and the WXIS scripts of the OPAC (`central/dataentry/wxis/opac/`).
+* A warning when `central/config.php` still has the old lines that take the databases folder from the request. Copy the new lines from `config.php.template` (see [config.php](../../../../abcd-install/config_php.md)).
+
+### Languages
+For each language folder in `opac_conf`: `lang.tab` (the languages offered in the language menu, each one with its folder) and `bases.dat` (the databases shown in that language).
+
+### Databases of the OPAC
+The databases of `bases.dat` are checked **in the language selected in the menu**; change the language to check another one. For each database:
+
+| Check | Why it matters |
+| :--- | :--- |
+| Folder of the database | The database is listed in `bases.dat` but its folder does not exist. |
+| Parameter file (`.par`) | Says where the files of the database are. Without it no search works. |
+| `dr_path.def` | Character set and CISIS version of the database. Without it the OPAC assumes ANSI (ISO-8859-1) and CISIS 16-60. |
+| WXIS program of the database | The program chosen by the character set and CISIS version of `dr_path.def` must exist in `cgi-bin`. |
+| Display formats (`_formatos.dat`) | Formats used to show the records. Without it the results are not shown. |
+| Each format of `_formatos.dat` | The OPAC reads each format from `pfts/<lang>/` of the database, or else from `pfts/`. |
+| Free search (`_libre.tab`) | Search box of the database. Without it the database cannot be searched alone. |
+| Advanced search (`_avanzada.tab`) | Fields offered in the advanced search of the database. |
+| Record toolbar (`record_toolbar.tab`) | Buttons of the record. Without the file of the database the general file of the language is used. |
+| `autoridades_opac.pft` | Format of the lines of the alphabetical index (optional). |
+| XML export and OAI-PMH | Dublin Core map and MARCXML format. Only needed to export XML or to serve OAI-PMH (optional). |
+
+Optional files are also listed, so you can see what each database uses: facets (`_facetas.dat`), alphabetical indexes (`.ix`), record types (`_colecciones.tab`), description of the database (`.def`), [home page](../3-databases/database-home.md) (`_home.json`), relevance (`relevance.def`) and the "did you mean" dictionary (`.dic`).
+
+## 3. Actions
+
+The button at the end of a line depends on the problem:
+
+| Button | What it does |
+| :--- | :--- |
+| **Edit** | Opens the settings page of that file. |
+| **Create now** | Opens the settings page where the missing file is created (for example the advanced search editor). |
+| **Open** | Opens the address being checked (for example the OPAC). |
+| **Download from repository** | When WXIS scripts of the OPAC are missing, opens the folder of the ABCD repository where they can be downloaded. |
 
 :::tip Troubleshooting Tip
-If you created a new database and the Diagnostics shows everything in **Red** for a specific language (e.g., English), check if you copied the `opac` folder into `bases/[new_db]/opac/en/`. ABCD requires the configuration to physically exist for every available language.
+If you created a new database and the Diagnostics shows errors only for one language (e.g., English), check if the files exist in `bases/[new_db]/opac/en/`. ABCD requires the configuration to physically exist for every available language.
 :::

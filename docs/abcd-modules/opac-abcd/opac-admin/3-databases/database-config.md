@@ -79,5 +79,8 @@ For your database to be "harvested" by Google Scholar or OAI-PMH, you need to co
 * **Dublin Core:** `dublinecore.pft`
 * **MARCXML:** `marcxml.pft`
 
-### F. Database Homepage (`home_link.html`)
-You can create a specific "Landing Page" for a database (e.g., Theses Database), with introductory text, news, or quick links that only appear when the user selects that specific database.
+### F. Database Homepage (`_home.json`)
+You can create a specific "Landing Page" for a database (e.g., Theses Database), with introductory text, opening hours, a carousel of records or an external page, shown when the user selects that specific database. See [Database Homepage](database-home.md).
+
+### G. Theme of the database (`theme.def`)
+A database can use a theme different from the rest of the OPAC (`/bases/[base_name]/opac/theme.def`), for example the museum theme for a museum collection. See [OPAC Themes](../2-appearance/themes.md).

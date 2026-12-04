@@ -14,6 +14,7 @@ ABCD offers multiple ways to find information, ranging from simple keyword looku
 Located on the homepage. Just type a word (e.g., "History") and press Enter.
 * The system searches in all indexed fields (Title, Author, Subject).
 * **Integrated Search:** If "All Databases" is selected, the system queries every available catalog simultaneously and presents a combined result list.
+* **Leaving a database:** When a database is selected, the link **Search all collections** beside its name (and the ✕ of the database in "Your search", on the results page) goes back to all databases, keeping the search terms.
 
 ### Advanced Search
 Click on **Advanced Search** to open a form with specific fields.

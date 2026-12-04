@@ -19,7 +19,9 @@ This interface is the primary way to configure the behavior and look of your por
 ![Parameters](../../../../media/abcd-modules/opac-abcd/opac-admin/editor-opac-def.png)
 
 ### Visual Identity
-* **Theme (`OPAC_THEME`):** The first option of the *Appearance* panel. Choose which theme from `opac/templates/` the portal uses. The list is built from the theme folders found on the server; `default` keeps the traditional OPAC look. See [OPAC Themes](../2-appearance/themes.md).
+* **Theme (`OPAC_THEME`):** The first option of the *Appearance* panel. Choose which theme the portal uses: the themes of the package (`opac/templates/`) and the ones you installed (`content/opac/themes/`), except the disabled ones; `default` keeps the traditional OPAC look. The themes are installed, previewed and disabled in the [theme manager](../2-appearance/themes.md#5-theme-manager) (`THEMES_DISABLED`).
+
+* **Visitors can choose the theme (`THEME_SWITCH`, `THEME_SWITCH_LIST`):** `Y` shows a theme selector in the top bar, with the themes checked below it (none checked: every installed theme). Default `N`. See [OPAC Themes](../2-appearance/themes.md#4-theme-chosen-by-the-visitor).
 
 * **Logo:** You can upload an image file (PNG, JPG) directly through the interface to replace the site logo.
 ![Logo](../../../../media/abcd-modules/opac-abcd/opac-admin/opac-layout-logo.png)
@@ -46,6 +48,8 @@ To ensure system stability and prevent server timeouts (`max_execution_time`) wh
 
 Here is what each parameter controls:
 
+* **`SHOW_ALL_RECORDS` (Y/N):** 
+  Search with no term. With `N` (default), an empty search or `$` asks the user for a search term. With `Y` it lists every record of the databases, which is slow on large databases.
 * **`RELEVANCE_GATE_ENABLED` (Y/N):** 
   Activates the volume protection mechanism. When set to `Y`, the system will monitor the total number of results found before attempting to score them.
 * **`RELEVANCE_MAX_SCORED` (Integer):** 
@@ -102,8 +106,12 @@ TituloPagina=My Library Catalog
 footer_text=© 2024 Library Systems
 styles=styles.css
 CAPTCHA=Y
+THEME_SWITCH=N
+THEME_SWITCH_LIST=
+THEMES_DISABLED=
 
 ; Search Engine Performance
+SHOW_ALL_RECORDS=N
 RELEVANCE_GATE_ENABLED=Y
 RELEVANCE_MAX_SCORED=3500
 RELEVANCE_CACHE_ENABLED=Y
