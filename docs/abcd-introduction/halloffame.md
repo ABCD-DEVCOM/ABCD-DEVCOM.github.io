@@ -120,6 +120,7 @@ Below is a list of people who, in one way or another, have contributed to the de
 
 | Logo | Organization |
 | :--- | :--- |
+| <a href="https://abcdbrasil.com" target="_blank">ABCDbrasil</a> | **ABCDbrasil (Brazil)** |
 | <a href="https://www.vliruos.be/en/" target="_blank">VLIR-UOS</a> | **VLIR-UOS Belgium** |
 | <a href="https://www.paho.org/pt/bireme" target="_blank">BIREME</a> | **Bireme, PAHO/OPS, Brazil** |
 | <a href="https://en.unesco.org/themes/communication-and-information" target="_blank">UNESCO</a> | **UNESCO Communication and Information** |
