@@ -31,6 +31,13 @@ On the side of the results, you will see the **Facets** panel. This is a dynamic
 * Click on a **Year** to filter by publication date.
 * *Note:* You can combine multiple facets to narrow down your results.
 
+### Other Sources
+When the library turned it on, a free search also shows, below the results, the **Other sources** box: how many records other catalogues (national libraries, university catalogues) have for the same words.
+* **see records** shows the first five records of that catalogue in the page.
+* **open the source** opens the search in the catalogue of that library.
+
+The numbers appear a moment after the page, so the results of the library never wait for them. See [External Sources](../opac-admin/1-global/external-sources.md#4-the-other-sources-block-of-the-opac).
+
 ### Record Actions
 For each item in the list, you can:
 * **View Details:** Click the title to see the full bibliographic record.

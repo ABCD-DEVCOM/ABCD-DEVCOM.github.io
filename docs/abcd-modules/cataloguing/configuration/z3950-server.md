@@ -11,6 +11,10 @@ For this module to work, two layers of configuration are required:
 1.  **Server Layer:** The **PHP-YAZ** extension must be installed and active.
 2.  **Application Layer:** The list of available servers and field mapping (`.cnv`).
 
+:::tip SRU sources
+The **SRU sources of the cataloguing** button of the same page turns on the catalogues of the import by SRU, which needs no YAZ and uses the conversion tables described below. See [External Sources](../../opac-abcd/opac-admin/1-global/external-sources.md) and [Import by SRU](../manual/sru-import.md).
+:::
+
 ---
 
 ## 1. Server Requirements (PHP-YAZ)
