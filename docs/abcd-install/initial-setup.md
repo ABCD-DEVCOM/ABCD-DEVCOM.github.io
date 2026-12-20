@@ -78,3 +78,4 @@ Avoid using the generic `abcd` superuser for daily tasks. Create individual acco
 Now that your system is secure and personalized, you are ready to start:
 * **[Creating your first Catalog](../abcd-quickstart/create-from-model.md)**
 * **[Configuring the OPAC](/docs/category/opac-public-catalog)**
+* **[Protecting the Server Against Bots](server-protection.md):** before the catalogue goes public, review the web server settings and the [crawler protection of the OPAC](../abcd-modules/opac-abcd/opac-admin/1-global/robots.md).

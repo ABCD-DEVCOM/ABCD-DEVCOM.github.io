@@ -52,7 +52,7 @@ The menu on the left gives access to every page.
 
 The configuration menu is divided into logical sections:
 
-1.  **[General Configuration](./1-global/general.md):** Define the visual identity (Logo, Title) and global behavior (Languages, Charsets).
+1.  **[General Configuration](./1-global/general.md):** Define the visual identity (Logo, Title) and global behavior (Languages, Charsets). The same group has [Robots and indexing](./1-global/robots.md), which protects the OPAC against crawlers.
 2.  **[Databases](./3-databases/databases.md):** Select which databases are published to the OPAC and define their paths.
 3.  **Search & Display:** Configure how users find records (Facets, Advanced Search) and how results look (PFTs).
 4.  **Info & Layout:** Manage the [home page](./2-appearance/cms-layout.md), the sidebar menus, footer and the [themes](./2-appearance/themes.md).

@@ -14,6 +14,10 @@ The goal was to eliminate "noise" caused by robots and automated attacks, ensuri
 
 ### Implemented Features:
 * **Bot Detection (Bot Filter):** The system now analyzes the visitor's `User-Agent`. If it contains signatures of known bots (Googlebot, Bingbot, Yahoo, Python, Curl, etc.), the search is **not recorded**.
+
+:::tip Blocking crawlers
+This filter only keeps crawlers out of the statistics. To block AI and SEO crawlers, limit the pages per address and publish `robots.txt`, see [Robots, Crawlers and Indexing](robots.md).
+:::
 * **System Artifact Filter:** Searches initiated by clicking on facets or indexes (which generate terms like `FUL_Mackenzie`, `NOM_Silva`, `TIL_Ciencias`) are detected via RegEx (`^[A-Z]{2,4}_`) and ignored in the "typed terms" log.
 * **Attack Blocking in Logs:** Attempts at *Directory Traversal* (e.g., `../../etc/passwd`) or injections are silently discarded to avoid polluting the history.
 * **Length Validation:** Very short terms (< 2 characters) or excessively long terms (> 255 characters) are ignored.
