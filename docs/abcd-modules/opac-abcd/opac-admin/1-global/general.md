@@ -59,27 +59,48 @@ Here is what each parameter controls:
   Enables the temporary storage of the heavy sorting operations for search results. This drastically speeds up pagination, sorting changes, and format switching within the same search session by preventing the server from recalculating the entire array on every page click. Since the version after v4.1.0, the facet counts of a search are cached under the same switch, so changing pages does not recount the facets either.
 * **`RELEVANCE_CACHE_TTL` (Integer):** 
   Cache Time-To-Live in seconds (default is `300`, which equals 5 minutes). Determines how long the sorted cache remains valid before the system discards it and forces a fresh database query. This value is honoured per entry (older versions always used the general one-hour cache lifetime). The same TTL applies to cached facets.
+* **`CACHE_MAX_MB` (Integer):** 
+  Maximum size of the `opac/cache/` folder in MB (default `256`, `0` = no limit). Above it, the automatic cleaning removes the oldest entries (see [Cache Management](#2-cache-management)).
 
 ---
 
 ## 2. Cache Management
 **Access:** **Global Parameters** > **Cache Management** (Bottom of the page)
 
-To improve performance, the OPAC caches search results (including relevance scoring arrays), facet calculations, and configuration arrays in the `opac/cache/` directory.
+To improve performance, the OPAC caches search results (including relevance scoring arrays), facet calculations, record details, counts of external sources, sitemaps and the records sections of the home pages in the `opac/cache/` directory.
+
+![Cache Management](../../../../media/abcd-modules/opac-abcd/opac-admin/settings/cache-management.png)
+
+The panel shows how many files the cache holds, its size, the size limit and the time of the last automatic cleaning.
+
+### Automatic cleaning
+
+The cache cleans itself. At most every 15 minutes, a new entry triggers a cleaning that:
+
+1. removes the expired files (older than one hour, or than the lifetime of the entry);
+2. removes temporary files left by an interrupted write;
+3. when the folder is still larger than **Maximum size of the cache**, removes the oldest files until it is at 80% of the limit.
+
+The limit is set in **Search Engine (Performance & Ranking)** > **Maximum size of the cache (MB)** (`CACHE_MAX_MB` in `opac.def`, default `256`, `0` = no limit). The [Diagnostics](../4-tools/diagnostics.md) page warns when the folder is above it.
+
+:::info Changed after v4.1.0
+Up to v4.1.0 an expired file was only removed when the same entry was read again, so the folder grew without limit: a crawler that walked every record of a database left one file per record, format, language and theme. Files are now also written through a temporary file, so a visitor never reads half an entry.
+:::
+
+The cache folder must be writable by the web server. Without it, the OPAC works, but every page goes to the databases again (see [Robots, Crawlers and Indexing](robots.md#6-cache-of-the-opac)).
 
 :::info Changed after v4.1.0
 Up to v4.1.0 the relevance cache was written but never read back, because the stored data did not match the format the reader expected. It now works as described: page 2, 3... of the same search reuse the sorted list instead of querying every database again.
 :::
 
 ### When to Clear Cache?
-You should click the **"Clean Cache"** button if:
+You should click the **Clear cache now** button if:
 1.  You made changes to `opac.def` or `bases.dat` that are not appearing.
 2.  You updated a PFT format, but records still show the old layout.
 3.  The OPAC seems "stuck" on old search results after a massive database update.
 
-![Clear Cache](../../../../media/abcd-modules/opac-abcd/opac-admin/opac-clear-cache.png)
 
-* **Action:** The system deletes temporary files (`*.cache` and temp text files) ensuring that the next user request generates fresh data.
+* **Action:** The system deletes the cached entries (`*.cache`), temporary files and cached sitemaps, ensuring that the next user request generates fresh data.
 
 ---
 
@@ -116,6 +137,7 @@ RELEVANCE_GATE_ENABLED=Y
 RELEVANCE_MAX_SCORED=3500
 RELEVANCE_CACHE_ENABLED=Y
 RELEVANCE_CACHE_TTL=300
+CACHE_MAX_MB=256
 
 ```
 

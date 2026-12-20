@@ -34,6 +34,13 @@ The top of the page shows the number of errors and warnings and lists them, so y
 ### Languages
 For each language folder in `opac_conf`: `lang.tab` (the languages offered in the language menu, each one with its folder) and `bases.dat` (the databases shown in that language).
 
+### Robots and indexing
+* `robots.txt` at the root of the site, and whether it matches the settings of [Robots and indexing](../1-global/robots.md). When the public address of the OPAC is the root of a domain, the file of the `opac/` folder is checked.
+* The cache folder of the OPAC (`opac/cache/`) is writable, and its size compared with **Maximum size of the cache** (warning above the limit).
+* The sitemap, when it is published.
+* The crawler barrier: on or off, and how many requests it refused today.
+* The limits in use: pages per minute per address and slots for pages at the same time.
+
 ### Databases of the OPAC
 The databases of `bases.dat` are checked **in the language selected in the menu**; change the language to check another one. For each database:
 
