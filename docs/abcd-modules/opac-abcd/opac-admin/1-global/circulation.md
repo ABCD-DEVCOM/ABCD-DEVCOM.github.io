@@ -33,14 +33,12 @@ The page checks:
 
 ## 2. Web renewals
 
-The page checks the paths used to call the circulation module of Central (`$ABCD_scripts_path`, `$CentralPath`, `$CentralHttp` in `central/config_opac.php`), that the online statement is on and that `WEBRENOVATION` is set.
+The page checks the paths of the OPAC and of Central (`$ABCD_scripts_path`, `Web_Dir`, `$CentralPath`), the file `circulation/inc_renew.php` of Central (the OPAC renews with it), that the online statement is on and that `WEBRENOVATION` is set.
 
-:::note
-The renewal from the OPAC is being reviewed together with the circulation module. The check of `opac_statment_call.php` fails in current versions because that file is not part of the package.
-:::
+The renewal uses the rules of Central (renewals left, deadlines, queue of the title, overdue, sanctions). See [Loans, Returns and Renewals](../../../circulation/transactions/loans-returns.md#3-renewal).
 
 ## 3. Web reservations
 
 The page checks that the online statement and `WEBRESERVATION` are on, and the database `reserve` with its `.par` file.
 
-Reserved items and the rules of the reservations (how many, for how long) are managed in the circulation module of Central.
+The reservations made in the OPAC follow the rules of Central and enter the same queue. Only the pairs (item type x borrower type) with `Y` in the **Reserv?** column of the loan policy can be reserved online. See [Circulation in the OPAC](../../../circulation/opac-user/my-account.md).

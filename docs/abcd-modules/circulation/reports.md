@@ -37,26 +37,35 @@ Once the report parameters are defined, you can choose the output format using t
 One of the most powerful features of this module is the ability to send **Batch Email Notifications**, such as overdue notices (claims).
 
 ### Prerequisites
-1.  **Email Configuration:** SMTP must be configured in **Central Settings**.
+1.  **Email Configuration:** SMTP must be configured in **Administration** > **ABCD Configuration** > **Configure e-mail** (`bases/correo.ini`, see [Email Configuration](../../abcd-administration/email-configuration.md)), and `EMAIL=Y` must be set in `abcd.def`.
 2.  **Report Format:** The selected report (PFT) must extract the user's email address.
 
 ### Sending Process
 1.  Generate a report that lists overdue items (e.g., "Overdue Loans").
 2.  Select **Display** (Screen view).
-3.  If the system detects email addresses and the email feature is enabled in `config.php`, a **"Send Email"** button (or "Generar Correos") will appear at the top.
+3.  When `EMAIL=Y` is set in `abcd.def`, a **"Send Email"** button (or "Generar Correos") appears at the top of the report shown on the screen.
 4.  **Select Recipients:** You can check/uncheck specific users from the list.
 5.  **Send:** Click **Generate Emails**. The system uses the `correos.php` script to dispatch messages individually using the configured template.
+
+Plugins can change each message or deliver it by another channel (SMS, messaging) with the `circulation_mail_send` hook. See [Plugins](../../abcd-advanced/plugins/plugins.md#filter-data).
 
 ## 4. Customizing Reports (`outputs.lst`)
 The list of available reports is not hardcoded. It is defined in a text file that you can edit to add your own PFT formats.
 
-**File Location:** `bases/trans/pfts/[lang]/outputs.lst`
+**File Location:** `bases/<database>/pfts/<lang>/outputs.lst` (`trans`, `suspml`, `reserve`, `users`)
 
 **Format:**
 ```text
-Code|PFT_Filename|Headings|Sort_Tag|Expression|Description|Filter_Type
+Code|PFT_Filename|Headings|Sort_Format|Expression|Description|Filter_Type|Filter_Field
 
 ```
 
 * **PFT_Filename:** The name of the script (e.g., `overdue.pft`) located in the same folder.
-* **Filter_Type:** Can be `DATE`, `USERTYPE`, or `ITEMTYPE` to trigger the automatic filter menus.
+* **Filter_Type:** Can be `DATE`, `DATELESS`, `USERTYPE`, or `ITEMTYPE` to trigger the automatic filter menus.
+* **Filter_Field:** The field compared with the filter: in `trans`, `40` (due date), `70` (user type) or `80` (item type).
+
+**Example** (`trans`):
+
+```text
+TR01|tbl01.pft|Inventory number#Volume#Tome#User code#Name#User type#Loan date#Return date#Object type#Reference||TR_P$|Loan transactions expiring after |DATE|40
+```

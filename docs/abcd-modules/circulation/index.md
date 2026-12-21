@@ -6,44 +6,65 @@ sidebar_position: 1
 
 # Circulation Overview
 
-The **Circulation Module** manages the movement of library materials. It handles the complete lifecycle of a loan, from checking out an item to its return, including renewals, reservations, and managing fines.
+The **Circulation** module (the **Loan** menu of Central) manages the movement of the collection: loans, returns, renewals, reservations, fines and suspensions. The readers see the same information in the OPAC, under **My Account**, where they can renew loans and reserve titles.
 
-It acts as the operational bridge between your **Bibliographic Databases** (the collection) and your **User Database** (the borrowers).
+The rules are the same everywhere. A reservation made by phone at the desk and one made by the reader in the OPAC go through the same checks, and they wait in the same queue.
 
-## 1. Core Databases
+![Circulation home page](../../media/abcd-modules/circulation/circulation-home.png)
 
-To function correctly, the module relies on a set of interconnected databases. You must ensure these are configured in the **Configuration** menu.
+## 1. The home page
 
-### Users Database (`users`)
-Stores information about registered library patrons.
-* Contains data like User ID, Name, Category (Student, Faculty), and Expiration Date.
-* **Important:** Users must be active and not expired to borrow items.
+| Group | Buttons |
+| :--- | :--- |
+| **Transactions** | **Borrow**, **Reserve**, **Return**, **Renew**, **Reading room loan**, **Suspend/Fines**, **State of an item**, **Borrower statment**, **Borrower history**, **Item history**, **Reports**. |
+| **Databases** | Open the databases of the module (borrowers, transactions, suspensions and fines, reservations) in the data entry. |
+| **Administration** | **Configuration** of the module and the statistics of the users, transactions and suspensions databases. |
 
-### Transactions Database (`trans`)
-Acts as a historical log and active registry of loans.
-* Every time an item is loaned, returned, or renewed, an entry is created here.
-* This database is vital for statistics and history reports.
+The **Reserve** button and the reservation pages only appear when the reservations are on (`RESERVATION=Y` in `abcd.def`, the default).
 
-### Suspensions & Fines (`suspml`)
-Stores the financial and penal status of users.
-* If a user returns a book late, the fine or suspension days are recorded here.
-* The system checks this database before allowing new loans.
+The toolbar at the top of every circulation page has the same buttons as icons, so the operator moves from a loan to a return or to a reservation in one click.
 
-### Inventory (Copies vs. LoanObjects)
-This is where the physical items are defined. ABCD supports two models:
-* **Integrated (`copies`):** (Recommended) The items are linked directly to the bibliographic record (e.g., inside the Book record).
-* **Standalone (`loanobjects`):** Items are managed in a separate database. Useful for lending equipment (laptops, keys) that doesn't need a full bibliographic description.
+## 2. The databases
 
-## 2. The Policy Matrix
-ABCD does not use a "one-size-fits-all" rule. Instead, it uses a **Policy Matrix** that cross-references:
-* **User Types:** (e.g., Student, Teacher, Staff)
-* **Item Types:** (e.g., Book, DVD, Reference)
+| Database | What it keeps |
+| :--- | :--- |
+| [`users`](../../abcd-administration/system-databases/users.md) | The borrowers: code, name, type of user, expiry date, e-mail, photo. |
+| [`trans`](../../abcd-administration/system-databases/trans.md) | One record per loan. It stays in the database after the return, as history. |
+| [`suspml`](../../abcd-administration/system-databases/suspml.md) | Fines and suspensions. |
+| [`reserve`](../../abcd-administration/system-databases/reserve.md) | Reservations of titles and their queue. |
+| [`loanobjects`](../../abcd-administration/system-databases/loanobjects.md) / [`copies`](../../abcd-administration/system-databases/copies.md) | The copies that can be lent, with their inventory numbers and types of object. |
 
-This allows for granular rules, such as: *"A Teacher can borrow a DVD for 7 days, but a Student can only borrow it for 3 days."*
+The catalogue databases whose items can be lent are listed in **Configuration** > **Source databases**.
 
-## 3. Workflow Summary
+## 3. Setting up the module
 
-1.  **Configure:** Define your User Types, Item Types, and the Calendar (Holidays).
-2.  **Operate:** Use the **Loan** interface (Circulation Desk) to scan barcodes and process transactions.
-3.  **Monitor:** Use the **Reports** menu to send overdue notices (claims) and track fines.
-4.  **Self-Service:** Enable **MyABCD** in the OPAC so users can renew items and check their status online.
+1. **Source databases**: choose where the copies come from (`copies`, `loanobjects` or both) and which catalogues are used.
+2. **Borrower type** and **Items type**: the categories of readers and of materials.
+3. **Object loan policy**: one row for each pair of item type and borrower type. It says how long a loan lasts, how many renewals, fines, suspensions and whether the title can be reserved. See [Loan Policies](./configuration/policies.md).
+4. **Calendar** and **Currency, working days and working hours**: holidays and opening days, used to compute the due dates. See [Calendar](./configuration/calendar.md).
+5. **E-mail** (optional): the settings of `correo.ini` in **Configure e-mail**, used for the notice "your reservation is ready for pickup". See [Reservations](./reservations/configuration.md#4-notice-e-mail).
+
+The [configuration page](./configuration/settings.md) checks these steps and shows what is missing.
+
+## 4. A day at the desk
+
+1. **Borrow**: identify the reader (card, code or name) and the item (barcode, inventory number or words of the title). See [Loans and Returns](./transactions/loans-returns.md).
+2. **Return**: type or read the inventory number. When someone is waiting for the title, ABCD says so and keeps the copy for the first reader of the queue.
+3. **Reserve**: when the reader asks for a title that is out, reserve it from the reader's page. See [Reservations](./reservations/management.md).
+4. **Renew**: from the reader's page, or by the reader in the OPAC.
+
+## 5. In the OPAC
+
+When the online statement is on, the readers log in to the OPAC and see their loans, reservations, fines and suspensions, renew their loans and reserve titles, one at a time or several from the selection. See [Circulation in the OPAC](./opac-user/my-account.md).
+
+## 6. What changed after v4.1.0
+
+*(New after v4.1.0)*
+
+* The **Configuration** page has a side menu and a dashboard that checks the setup.
+* **Borrow**, **Reserve** and **State of an item** have search boxes: find a reader by name and an item by words of the title, without a barcode reader.
+* Reservations are made from the reader's page in one step, with the place in the queue.
+* **Pickup deadline**: a title assigned to a reader waits a number of days (policy column **Days wait**, 2 by default). When the reader does not come, the reservation is cancelled and the title goes to the next reader.
+* **Notice e-mail** when a reservation is ready for pickup.
+* The OPAC reserves and renews with the same rules as Central, and can reserve several titles of the selection at once.
+* The code of the old EmpWeb integration was removed. Plugins can connect other loan systems through [hooks](./developers.md#5-extending-the-circulation-with-plugins).
