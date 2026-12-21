@@ -15,11 +15,12 @@ The **suspml** database records the sanctions of the readers: fines and suspensi
 | **10** | Status | `0` active, `1` cancelled, `2` paid. |
 | **20** | User code | Reader. |
 | **30** | Date | Date of the sanction (`YYYYMMDD`). |
-| **40** | Concept | Reason (for a late return, the policy of the loan). |
+| **40** | Concept | Reason. For a late return: `Overdue (<inventory>)`. |
 | **50** | Amount | Amount of the fine. |
 | **60** | Expiry | End of the suspension (`YYYYMMDD`). |
-| **100** | Observations | Free text. |
+| **100** | Observations | Free text. For a late return, the reference of the item. |
 | **110** | Cancellation | Operator and date of the payment or cancellation. |
+| **120** | Operator | Operator and date of creation. |
 
 ## Index (`suspml.fst`)
 

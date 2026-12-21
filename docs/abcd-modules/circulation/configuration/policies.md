@@ -47,7 +47,7 @@ Click **Create** to add a row, or a green button (item type x borrower type) to 
 | **Length (res)** | 4 | Length of the loan when the title has as many active reservations as available copies. Empty: 2. |
 | **Unit** | 5 | `D` days, `H` hours, `F` a fixed date. |
 | **Renew** | 6 | Number of renewals allowed. |
-| **Fine** / **Fine (reserv)** | 7 / 8 | Fine per day overdue, normal and when the title is reserved. |
+| **Fine** / **Fine (reserv)** | 7 / 8 | Amount per day overdue, normal and when the title is reserved (`0.50` for half a unit). Empty **Fine**: the default fine of the [Currency page](./calendar.md). `0`: no fine. |
 | **Days susp** / **Days susp (reserv)** | 9 / 10 | Days of suspension per day overdue, normal and when the title is reserved. |
 | **Reserv?** | 11 | `Y`: the titles of this type can be reserved by these readers. See below. |
 | **Allow loan overdue** | 12 | `Y`: the reader can borrow even with overdue loans. |

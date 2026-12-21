@@ -19,6 +19,7 @@ ABCD counts the loans and the pickup deadline of the reservations in **opening d
 | **Local currency** | Currency of the fines, shown at the desk and in the OPAC. |
 | **Decimals** | Number of decimals of the amounts (2 for cents). |
 | **Thousand separator** | Character between thousands. |
+| **Fine** | Default fine per day overdue, used when the **Fine** column of the loan policy is empty. |
 | **Date format** | Read only: the date format of Central (`config.php`). |
 | **Working days / Working hours** | Check the days the library opens and fill in the hours. A day without hours is a **closed day**: no due date falls on it and it is not counted in the length of a loan. |
 

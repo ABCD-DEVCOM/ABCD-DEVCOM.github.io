@@ -14,9 +14,15 @@ When a late copy is returned, ABCD computes the sanction with the policy row sav
 
 | Policy column | Result |
 | :--- | :--- |
-| **Fine** | Amount per day overdue. |
-| **Days susp** | Days of suspension per day overdue. The suspension ends at a date computed from the day of the return. |
+| **Fine** | Amount per day overdue. When the column is empty, the default **Fine** of the [Currency page](../configuration/calendar.md) is used; `0` means no fine. |
+| **Days susp** | Days of suspension per day overdue, counted in opening days. |
 | **Fine (reserv)** / **Days susp (reserv)** | Used instead of the two above when the title was reserved by other readers. |
+
+When the row has both a fine and days of suspension, the reader gets both: one fine and one suspension.
+
+- The suspension starts on the day of the return. If the reader is already suspended, it starts at the end of the current suspension (key `AC_SUSP=N` in `abcd.def` turns this off).
+- A suspension lasts at most 365 days.
+- Example: a loan 4 days late with **Fine** `0.50` and **Days susp** `2` gives a fine of 2.00 and 8 days of suspension.
 
 The fine and the suspension are written to `suspml` and the event `circulation_sanction_applied` is fired for the plugins (see [Plugins](../../../abcd-advanced/plugins/plugins.md#event-payloads)).
 
