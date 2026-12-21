@@ -137,17 +137,7 @@ abcd_add_hook('opac_footer_end', function ($html) {
 });
 ```
 
-Hooks available in the OPAC:
-
-| Hook | Where | Data |
-|---|---|---|
-| `opac_head_end` | end of `<head>` | HTML string |
-| `opac_topbar_menu` | top menu | HTML string |
-| `opac_sidebar_facets` | after the facets | HTML string, search expression |
-| `opac_record_toolbar` | record toolbar (detail) | HTML of the native buttons |
-| `opac_footer_end` | end of the footer | HTML string |
-
-Callbacks receive the current data and must return it (modified or not). See [Plugins](../plugins/plugins.md) for priorities and more details.
+Callbacks receive the current data and must return it (modified or not). The list of the OPAC hooks, with their data, is in the [Hook Reference](../plugins/plugins.md#opac-hooks-opac), together with priorities and more details.
 
 ## Files of the `default` theme
 

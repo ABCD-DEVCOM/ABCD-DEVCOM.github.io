@@ -5,25 +5,37 @@ sidebar_label: Transactions (Loans)
 
 # Transactions Database (`trans`)
 
-The **Transactions** database (`trans`) records all active loan operations. When an item is returned, the record is usually moved to a history database (e.g., `logtrans`) or marked as returned, depending on configuration.
+One record per loan. When the copy is returned, the record stays in the database with the status `X`: the returned loans are the history used by **Borrower history**, **Item history** and the statistics.
 
-## Field Definition Table (FDT)
+## Fields
 
 | Tag | Name | Description |
 | :-- | :--- | :--- |
-| **10** | Borrower ID | The unique code of the user/patron borrowing the item. |
-| **20** | Inventory Number | The barcode of the item being borrowed. |
-| **30** | Date of Loan | Date the transaction occurred. |
-| **35** | Time of Loan | Timestamp of the transaction. |
-| **40** | Date of Return | The due date calculated by the policy. |
-| **45** | Time of Return | The time due (for hourly loans). |
-| **70** | Object Type | The category of the item (cached from `copies`). |
-| **80** | User Type | The category of the user (cached from `users`). |
-| **90** | Database | The source bibliographic database. |
-| **100**| Reference | Bibliographic reference (Title, Author) for display. |
-| **400**| Policy Applied | Snapshot of the policy used (prevents changes if policy changes later). |
-| **500**| Actual Return Date | Filled when the item is returned. |
+| **1** | Record type | `P` active loan, `X` returned. |
+| **10** | Inventory number | Copy lent. |
+| **12** / **15** | Volume / Part | Of the copy, when it has them. |
+| **20** | User code | Reader. |
+| **30** / **35** | Date / time of loan | `YYYYMMDD` and the time. |
+| **40** / **45** | Due date / time | Computed with the policy and the calendar. Updated by each renewal. |
+| **60** / **65** | Actual return | Date and time of the return. |
+| **70** | User type | Type of the reader at the time of the loan. |
+| **80** | Object type | Type of the copy. |
+| **85** | Policy | Copy of the row of the loan policy used, so that a later change of the policy does not affect this loan (renewals, fines). |
+| **90** | Classification no. | Call number. |
+| **95** | Control number | Title of the copy in the catalogue. |
+| **98** | Database | Catalogue database of the title. |
+| **100** | Reference | Title and author, for display. |
+| **120** / **130** | Operators | Operator and date of the loan and of the return. |
+| **200** | Renewals | One occurrence per renewal, with the dates before the renewal: `^a` loan date, `^b` loan time, `^c` due date, `^d` due time, `^e` operator. |
+| **201** | Renewal log | One occurrence per renewal: `^a` operator, `^b` date and time. |
 
-### Renewals (Field 200)
-Field 200 is a repeatable field (Table) that stores the history of renewals for this specific transaction.
-* **Subfields**: Date, Time, New Due Date, Operator.
+## Index (`trans.fst`)
+
+| Key | Content |
+| :--- | :--- |
+| `TR_P_<inventory>` / `TR_X_<inventory>` | Copy on loan / returned loans of a copy. |
+| `TRU_P_<user>` / `TRU_X_<user>` | Active / returned loans of a reader. |
+| `TC_<status>_<call number>`, `ON_<status>_<control number>` | Loans by call number and by title. |
+| `CU_<user>`, `NI=<inventory>` | Reader and inventory number, any status. |
+| `DA_<date>` | Loan date (also by year and by year-month). |
+| `TM_<status>` | Record type. |

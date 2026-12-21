@@ -5,25 +5,40 @@ sidebar_label: Reservations
 
 # Reservations Database (`reserve`)
 
-This database manages the queue of reservations for items that are currently on loan or otherwise unavailable.
+One record per reservation of a **title**. The records are never deleted: a reservation that ends (loan or cancellation) keeps its record with the new status, as history. How the reservations work is described in [Managing Reservations](../../abcd-modules/circulation/reservations/management.md).
 
-## Status Codes (Tag 1)
-* **0**: Pending (User requested).
-* **1**: Assigned (Copy returned and waiting for user).
-* **4**: Loaned (Reservation fulfilled).
-* **5**: Cancelled.
+## Status codes (field 1)
 
-## Field Definition Table (FDT)
+| Code | Meaning |
+| :---: | :--- |
+| `0` | Waiting in the queue of the title. |
+| `3` | Ready for pickup: a copy is set aside for the reader until the date of field 40. |
+| `4` | Loaned: the reservation ended with a loan (field 200). |
+| `1` | Cancelled (fields 130 to 132), by the reader, by the library or by the end of the pickup deadline (operator `AUTO`). |
+
+## Fields
 
 | Tag | Name | Description |
 | :-- | :--- | :--- |
-| **1** | Status | Current state of the reservation (see above). |
-| **10** | User Code | ID of the patron making the request. |
-| **12** | User Type | Category of the patron. |
-| **15** | Database | Bibliographic database name. |
-| **20** | Control Number | ID of the title being reserved. |
-| **30** | Date Request | Date the reservation was placed. |
-| **31** | Time Request | Time the reservation was placed. |
-| **40** | Wait Limit | Date until the reservation is held (if assigned). |
-| **60** | Assignment Date | Date a copy became available for this user. |
-| **130**| Cancel Date | Date the reservation was cancelled. |
+| **1** | Status | See above. |
+| **10** | User code | Reader who made the reservation. |
+| **12** | User type | Type of the reader, at the time of the reservation. |
+| **15** | Catalog database | Database of the title (for example `marc`). |
+| **20** | Control number | Control number of the title in that database. |
+| **30** / **31** | Date / time of reservation | `YYYYMMDD` and `HH:MM:SS`. |
+| **32** | Reservation operator | Login of the operator, or `OPAC`. |
+| **40** | Pickup deadline | Last day to pick up the copy (`YYYYMMDD`), filled when the copy is assigned. |
+| **41** | Days the reader can wait | Given by the reader in the OPAC (for the library's information). |
+| **60** / **61** / **62** | Assignment | Date, time and operator of the assignment of a copy. |
+| **130** / **131** / **132** | Cancellation | Date, time and operator of the cancellation. |
+| **200** / **201** / **202** | Loan | Date, time and operator of the loan that ended the reservation. |
+
+## Index (`reserve.fst`)
+
+| Key | Content |
+| :--- | :--- |
+| `ST_<status>` | Status (`ST_0` waiting, `ST_3` ready for pickup...). |
+| `CU_<user>` | Reservations of a reader. |
+| `CN_<database>_<control number>` | Reservations of a title (its queue). |
+| `FR_<date>` | Date of the reservation. |
+| `FA_<date>` | Date of the assignment. |

@@ -5,16 +5,27 @@ sidebar_label: Suspensions & Fines
 
 # Suspensions Database (`suspml`)
 
-The **suspml** database records sanctions applied to users, such as monetary fines or suspension of loan privileges.
+The **suspml** database records the sanctions of the readers: fines and suspensions. A reader with an active one cannot borrow, renew or reserve. See [Fines and Suspensions](../../abcd-modules/circulation/transactions/sanctions.md).
 
-## Field Definition Table (FDT)
+## Fields
 
 | Tag | Name | Description |
 | :-- | :--- | :--- |
-| **1** | Record Type | Defines if it is a Suspension or a Fine. |
-| **10** | Status | Active or Resolved (Paid/Expired). |
-| **20** | User Code | ID of the sanctioned patron. |
-| **30** | Date | Date the sanction was applied. |
-| **40** | Reason | Reason for the sanction (e.g., "Overdue return"). |
-| **50** | Days/Amount | Number of suspension days or amount of money owed. |
-| **100**| Reference | Details of the item that caused the sanction. |
+| **1** | Record type | `S` suspension, `M` fine. |
+| **10** | Status | `0` active, `1` cancelled, `2` paid. |
+| **20** | User code | Reader. |
+| **30** | Date | Date of the sanction (`YYYYMMDD`). |
+| **40** | Concept | Reason (for a late return, the policy of the loan). |
+| **50** | Amount | Amount of the fine. |
+| **60** | Expiry | End of the suspension (`YYYYMMDD`). |
+| **100** | Observations | Free text. |
+| **110** | Cancellation | Operator and date of the payment or cancellation. |
+
+## Index (`suspml.fst`)
+
+| Key | Content |
+| :--- | :--- |
+| `TR_S_<user>` / `TR_M_<user>` | Active suspensions / fines of a reader (only records with status `0`). |
+| `TRANS_<type>_<user>` | All the sanctions of a reader. |
+| `ST_<status>`, `RE_<type>` | Status and record type. |
+| `DA_<date>`, `DV_<date>`, `DC_<date>` | Date of the sanction, of the expiry and of the cancellation. |

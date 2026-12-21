@@ -1,39 +1,44 @@
 ---
 title: Fines and Suspensions
-sidebar_label: Fines & Sanctions
+sidebar_label: Fines & Suspensions
 sidebar_position: 3
 ---
 
-# Managing Fines and Suspensions
+# Fines and Suspensions
 
-ABCD automatically applies sanctions based on the Loan Policy when an overdue item is returned. However, the librarian must manually manage the *payment* or *forgiveness* of these fines.
+A reader with a pending **fine** or a **suspension** in force cannot borrow, renew or reserve, in Central or in the OPAC. Both are kept in the [`suspml`](../../../abcd-administration/system-databases/suspml.md) database.
 
-## Identifying Sanctioned Users
+## 1. Sanctions of late returns
 
-When you load a user profile, if they have active suspensions or debt:
-* The screen background may turn **Red**.
-* A **"Suspended"** or **"Fined"** warning appears in the header.
-* The **Sanctions** button becomes active.
+When a late copy is returned, ABCD computes the sanction with the policy row saved with the loan:
 
-## Processing Payments
+| Policy column | Result |
+| :--- | :--- |
+| **Fine** | Amount per day overdue. |
+| **Days susp** | Days of suspension per day overdue. The suspension ends at a date computed from the day of the return. |
+| **Fine (reserv)** / **Days susp (reserv)** | Used instead of the two above when the title was reserved by other readers. |
 
-ABCD records payments but does not process credit cards directly. It acts as a cash register log.
+The fine and the suspension are written to `suspml` and the event `circulation_sanction_applied` is fired for the plugins (see [Plugins](../../../abcd-advanced/plugins/plugins.md#event-payloads)).
 
-1.  Click the **Sanctions** button on the user's dashboard.
-2.  You will see a list of outstanding fines (Object title, Date due, Amount).
-3.  **To Pay**:
-    * Select the specific fine.
-    * Click **Pay** (or "Cancel Debt").
-    * Enter the amount paid (partial payments are supported in some versions).
-    * Confirm.
-4.  **Result**: The receipt is logged, and if the total debt drops below the blocking threshold, the user is automatically unlocked.
+## 2. Paying or cancelling
 
-## Manual Suspensions
+On the reader's page, the pending fines and the suspensions in force are listed under the loans.
 
-You can manually suspend a user for reasons other than late returns (e.g., damaged material, bad behavior).
+1. Select the fine or the suspension.
+2. Choose **Pay** (fines) or **Cancel** (fines and suspensions, for example when the library forgives a delay).
+3. Confirm.
 
-1.  Go to the **Sanctions** area.
-2.  Click **Add Suspension**.
-3.  **Reason**: Select from the list (defined in `sanctions.tab`).
-4.  **Duration**: Enter the number of days or a specific end date.
-5.  **Apply**: The user will be blocked from borrowing until that date.
+The record is not deleted: its status changes (`2` paid, `1` cancelled), so it remains in the history of the reader. ABCD records the payment but does not process money.
+
+A suspension ends by itself on its end date. Nothing has to be done.
+
+## 3. Manual sanctions
+
+**Access:** **Loan** > **Suspend/Fines**
+
+For reasons other than a late return (damaged material, lost item...):
+
+1. Type the reader's code, or pick it from the list, and click **Search**.
+2. Choose the **Sanction type**: suspension or fine.
+3. Fill in the date, the number of days (suspension) or of units (fine) and the reason.
+4. Click **Update**.

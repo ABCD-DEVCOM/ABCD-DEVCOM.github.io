@@ -202,19 +202,24 @@ Below is the current list of available hooks within the ABCD ecosystem, divided 
 
 ### Circulation, Statistics and Acquisitions Hooks
 
-*(Added after v4.1.0)* These hooks allow plugins to react to loan transactions, take over the delivery of notices, and add their own panels to the Circulation, Statistics and Acquisitions modules.
+*(Added after v4.1.0)* These hooks allow plugins to react to loan transactions and reservations, take over the delivery of notices, and add their own panels to the Circulation, Statistics and Acquisitions modules. A plugin that keeps the loans of some materials in another system (for example a relational database) can also block or allow reservations and show its own data in the OPAC account (see [OPAC Hooks](#opac-hooks-opac)). For how the circulation works inside, see [Circulation: How It Works](../../abcd-modules/circulation/developers.md).
 
 | Hook Name | Type | Location | Description |
 | --- | --- | --- | --- |
 | `circulation_loan_created` | Event | `central/circulation/functions.php` (`ProcesarPrestamo()`) | Fires after a new loan is written to the `trans` database. |
 | `circulation_item_returned` | Event | `central/circulation/devolver_ex.php` | Fires after a loan is closed (item returned). |
-| `circulation_loan_renewed` | Event | `central/circulation/renovar_ex.php` | Fires after a loan is renewed and the new due date is saved. |
+| `circulation_loan_renewed` | Event | `central/circulation/inc_renew.php` (`circ_renew()`) | Fires after a loan is renewed and the new due date is saved, at the desk or in the OPAC. |
 | `circulation_sanction_applied` | Event | `central/circulation/sanctions_inc.php` (`Sanciones()`) | Fires after a fine and/or suspension is recorded in the `suspml` database. |
-| `circulation_mail_send` | Filter | `central/output_circulation/correos.php` | Fires for each notice (overdue, reservation...) before it is e-mailed. Plugins can change the recipient, subject or body, or deliver the message themselves (HTML template, SMS, WhatsApp, queue...). |
+| `circulation_mail_send` | Filter | `central/circulation/correos.php` | Fires for each notice (overdue, reservation...) before it is e-mailed. Plugins can change the recipient, subject or body, or deliver the message themselves (HTML template, SMS, WhatsApp, queue...). |
 | `circulation_user_panel` | Filter | `central/circulation/panel_loans.php` | Appends HTML to the borrower's loan panel, after the native buttons. Receives the borrower context. |
 | `circulation_menu` | Filter | `central/common/menucirculation.php` | Appends HTML (boxes, buttons) to the Circulation home page. |
 | `acquisitions_menu` | Filter | `central/common/menuacquisitions.php` | Appends HTML (boxes, buttons) to the Acquisitions home page. |
 | `statistics_panel` | Filter | `central/statistics/tables_generate.php` | Appends panels (charts, dashboards) to the Statistics page, below the statistics menu. Receives the selected database. |
+| `circulation_reserve_check` | Filter | `central/circulation/inc_reserve.php` (`circ_reserve_check()`) | Decides whether a title can be reserved, at the desk and in the OPAC. Receives the error of the ABCD rules and can block or allow the reservation. |
+| `circulation_reserve_created` | Event | `central/circulation/inc_reserve.php` (`circ_reserve_create()`) | Fires after a reservation is written to the `reserve` database. |
+| `circulation_reserve_cancelled` | Event | `central/circulation/inc_reserve.php` (`circ_reserve_cancel()`) | Fires after a reservation is cancelled by the reader (OPAC) or by the library. |
+| `circulation_reserve_assigned` | Event | `inc_reserve.php` (`circ_reserve_assign_next()`), `devolver_ex.php` | Fires when a copy is set aside for the first reader of the queue (return of a copy, or expiry of the previous reader). |
+| `circulation_reserve_expired` | Event | `central/circulation/inc_reserve.php` (`circ_reserve_expire()`) | Fires when a reservation ready for pickup is cancelled because its pickup deadline has passed. |
 
 All UI hooks (`circulation_user_panel`, `circulation_menu`, `acquisitions_menu`, `statistics_panel`) start with an empty string: each callback must return the received HTML plus its own markup. The core echoes the final result.
 
@@ -266,7 +271,7 @@ Dates and times are passed exactly as stored in the `trans` database (dates usua
 | `previous_due_date` | Due date before the renewal. |
 | `due_date` | New due date. |
 | `renewals_before` | Number of renewals the loan had before this one. |
-| `source` | Where the renewal came from (`vienede` parameter: `ABCD` for the staff interface, `ecta_web` for the OPAC "My Library"). |
+| `source` | Where the renewal came from: `ABCD` for the staff interface, `OPAC` for **My Account** in the OPAC. |
 | `operator` | Login of the operator (empty when not available). |
 
 **`circulation_sanction_applied`**
@@ -280,6 +285,21 @@ Dates and times are passed exactly as stored in the `trans` database (dates usua
 | `fine` | Total fine amount recorded. |
 | `suspension_days` | Total suspension days recorded. |
 | `operator` | Login of the operator. |
+
+#### Reservation events
+
+`circulation_reserve_created`, `circulation_reserve_cancelled`, `circulation_reserve_assigned` and `circulation_reserve_expired` receive:
+
+| Key | Events | Description |
+| --- | --- | --- |
+| `mfn` | cancelled, assigned, expired | MFN of the reservation in the `reserve` database. |
+| `user` | created, cancelled | Code of the reader. |
+| `user_type` | created | Type of the reader. |
+| `base` / `cn` | created, assigned, expired | Catalogue database and control number of the reserved title. |
+| `until` | assigned | Last day for the pickup (`YYYYMMDD`). |
+| `operator` | all | Login of the operator, `OPAC` when the reader acted in the OPAC, `AUTO` for the automatic expiry. |
+
+The reservation statuses are described in [Managing Reservations](../../abcd-modules/circulation/reservations/management.md#1-the-life-of-a-reservation).
 
 #### Filter data
 
@@ -299,6 +319,20 @@ Dates and times are passed exactly as stored in the `trans` database (dates usua
 
 If `handled` stays `false`, ABCD sends the e-mail with the (possibly modified) `to`, `name`, `body` and `subject` through PHPMailer or PHP `mail()`, as configured.
 
+**`circulation_reserve_check`** receives the result of the ABCD rules and a context array, and must return a string:
+
+* `""` (empty) allows the reservation;
+* a message key of `prestamo.tab` (for example `cannot_be_reserved`) or a plain text blocks it. The text is shown to the operator or to the reader.
+
+| Context key | Description |
+| --- | --- |
+| `user` | Code of the reader. |
+| `state` | State of the reader read by ABCD: `type`, `expiry`, `suspensions`, `fines`, `overdue` (counts) and `loans` (titles on loan, `"base\|cn" => true`). |
+| `base` / `cn` | The title asked for. |
+| `opac` | `true` when the reservation comes from the OPAC. |
+
+Return the received `$error` unchanged when the title is not yours. A plugin can also return `""` to allow a reservation that the ABCD rules refuse (for example a title whose copies are only in the plugin's system).
+
 **Context of the UI hooks** (second callback argument):
 
 | Hook | Context keys |
@@ -309,13 +343,27 @@ If `handled` stays `false`, ABCD sends the e-mail with the (possibly modified) `
 
 ### OPAC Hooks (`/opac/`)
 
+The OPAC loads `central/config.php`, so the active plugins are available there too. A theme can register the same hooks in its own `functions.php` (see [Creating OPAC Themes](../web-architecture/opac-themes.md#functionsphp-and-hooks)).
+
 | Hook Name | Type | Location | Description |
 | --- | --- | --- | --- |
-| `opac_head_end` | Action | `opac/head.php`, `opac/head-my.php` | Fires immediately before the `</head>` tag. Ideal for injecting custom CSS, meta tags, and early scripts (e.g., SEO tags, dark mode styles). |
-| `opac_footer_end` | Action | `opac/views/footer.php` | Fires right before the `</body>` tag. Perfect for loading heavy scripts, analytics trackers, or chatbots without blocking rendering. |
-| `opac_topbar_menu` | Action | `opac/views/topbar.php` | Allows plugins to inject new navigation links or buttons directly into the OPAC's main topbar menu. |
+| `opac_head_end` | Action | `opac/templates/default/layout/html_head.php` | Fires immediately before the `</head>` tag. Ideal for injecting custom CSS, meta tags, and early scripts (e.g., SEO tags, dark mode styles). |
+| `opac_topbar_menu` | Action | `opac/templates/default/views/topbar.php` | Allows plugins to inject new navigation links or buttons directly into the OPAC's main topbar menu. |
+| `opac_sidebar_facets` | Filter | `opac/functions/facets.php` | Fires at the end of the sidebar facets rendering. Receives `''` and the search expression. Useful for injecting external API widgets (e.g., author biographies, event calendars, related links). |
 | `opac_record_toolbar` | Filter | `opac/get_record_details.php` | Filters the native action buttons of a bibliographic record. Perfect for adding export, citation, or custom interaction buttons (e.g., "Export to Zotero"). |
-| `opac_sidebar_facets` | Action | `opac/facets.php` | Fires at the end of the sidebar facets rendering. Useful for injecting external API widgets (e.g., author biographies, event calendars, related links). |
+| `opac_footer_end` | Action | `opac/templates/default/layout/page_end.php` | Fires right before the `</body>` tag. Perfect for loading heavy scripts, analytics trackers, or chatbots without blocking rendering. |
+| `opac_user_status` | Filter | `opac/myabcd/my-functions.php` (`getUserStatus()`) | *(Added after v4.1.0)* The data of **My Account** (loans, suspensions, fines, reservations) read from the circulation databases. A loan plugin can add its own items or replace the lists. |
+| `opac_account_sections` | Filter | `opac/templates/default/views/my_account.php` | *(Added after v4.1.0)* Appends HTML sections at the end of **My Account**. Receives `''` and the reader's code. |
+
+**`opac_user_status`** receives the status array and the reader's code, and must return the array:
+
+| Key | Items |
+| --- | --- |
+| `loans` | `startDate`, `endDate` (`YYYYMMDD` or `YYYYMMDD hh:mm`), `copyId` (inventory number), `recordId` (MFN of the loan in `trans`, used by the renewal button), `titleobj` (title), `profile` => `objectCategory` (type of material). |
+| `suspensions` | `startDate`, `endDate`, `obs`, `daysSuspended`. |
+| `fines` | `date`, `amount`, `obs`, `type`. |
+| `waits` | Reservations: `!id` (MFN), `cdb` (database), `CN`, `date`, `confirmedDate`, `expirationDate`, `status` (`0` waiting, `3` ready for pickup), `position`. A plugin may add `title` for titles that are not in the catalogue. |
+| `cantrenewals` | Total number of renewals of the reader's loans. |
 
 ## 6. Routing (Basic MVC Pattern)
 
@@ -573,6 +621,55 @@ abcd_add_hook('statistics_panel', function (string $html, array $ctx = []): stri
     return $html . '<div id="my-plugin-chart" data-base="' . htmlspecialchars($ctx['base'] ?? '') . '"></div>';
 });
 ```
+
+### Example 7: Rules and Notices of Reservations
+Refuse reservations of a collection for one type of reader, and send an SMS when a copy is ready for pickup.
+
+```php
+<?php
+abcd_add_hook('circulation_reserve_check', function (string $error, array $ctx = []): string {
+    if ($error !== '') {
+        return $error;                              // ABCD already refused it
+    }
+    if ($ctx['base'] === 'rarebooks' && $ctx['state']['type'] === 'ST') {
+        return 'Rare books cannot be reserved by students.';
+    }
+    return '';
+});
+
+abcd_add_hook('circulation_reserve_assigned', function (array $ctx): void {
+    // $ctx: mfn, base, cn, until (YYYYMMDD), operator
+    my_plugin_queue_sms($ctx['mfn'], 'Your reservation is ready until ' . $ctx['until']);
+});
+```
+
+### Example 8: A Loan System in Another Database
+A plugin that lends equipment from its own relational database shows those loans in the reader's account in the OPAC, with a section of its own.
+
+```php
+<?php
+abcd_add_hook('opac_user_status', function (array $status, string $user = ''): array {
+    foreach (my_plugin_loans_of($user) as $loan) {          // your own query (PDO...)
+        $status['loans'][] = [
+            'startDate' => date('Ymd', strtotime($loan['lent_at'])),
+            'endDate'   => date('Ymd', strtotime($loan['due_at'])),
+            'copyId'    => $loan['asset_tag'],
+            'recordId'  => '',                               // no ABCD renewal for these
+            'titleobj'  => $loan['description'],
+            'profile'   => ['objectCategory' => 'Equipment'],
+        ];
+    }
+    return $status;
+});
+
+abcd_add_hook('opac_account_sections', function (string $html, string $user = ''): string {
+    $count = count(my_plugin_loans_of($user));
+    return $html . '<div class="card shadow-sm mb-4"><div class="card-body">'
+        . 'Equipment on loan: ' . $count . '</div></div>';
+});
+```
+
+> Data shown in the OPAC is HTML: escape every value that comes from your database with `htmlspecialchars()`.
 
 ## 11. The Ecosystem and Official Repository
 
