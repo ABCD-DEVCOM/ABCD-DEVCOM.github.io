@@ -54,6 +54,7 @@ Every plugin requires a `plugin.json` file strictly in the root of its physical 
 | `description` | String / Object | Yes | Brief summary of the plugin's purpose (supports a string or a multilingual object). |
 | `entry` | String | Yes | Main router file (typically `"index.php"`). |
 | `settings_page` | String | No | Relative path to the plugin's administrative configuration script (e.g., `"admin/settings.php"`). |
+| `load` | String | No | `"early"` loads the plugin before the databases folder is chosen. See [Early plugins](#early-plugins-and-the-databases-folder). |
 | `hooks` | Array | No | List of ABCD hooks utilized by the plugin for documentation and discovery. |
 | `config_bridge` | Boolean | Yes | Enables `PluginBridge` context injection (`true`). |
 
@@ -199,6 +200,88 @@ Below is the current list of available hooks within the ABCD ecosystem, divided 
 | `abcd_menu_home_action` | Filter | `central/dataentry/menu_main.php` | Intercepts the JavaScript action of the DataEntry Home button to handle contextual routing inside iframes. |
 | `dataentry_toolbar_search` | Filter | `central/dataentry/menu_main.php` | *(Added in v4.1.0)* Fires immediately after the `busqueda_palabras` quick-search input in the cataloging toolbar. Ideal for injecting advanced search triggers or contextual tool buttons. |
 | `dataentry_footer` | Filter | `central/dataentry/menu_main.php` | *(Added in v4.1.0)* Fires right before the closing `</body>` tag of the cataloging toolbar frame. Ideal for injecting hidden modals, slide-out sidebars, stylesheets, and scripts into the DataEntry interface. |
+
+### Early Plugins and the Databases Folder
+
+*(Added in v4.2.0)* An installation may have several databases folders (`dbpath.dat`, OPAC contexts). A plugin can choose the folder, for example by the library of the operator. For that it has to be loaded before the folder is chosen: add `"load": "early"` to its `plugin.json`.
+
+An early plugin is loaded before `abcd.def` is read. Its `plugin-bootstrap.php` should only register hooks: `$def`, `$lang`, `$msgstr`, `PluginBridge` and the WXIS functions do not exist yet. Leave out the `class_exists('PluginBridge')` check in this file. The session may be missing too (scheduled tasks, new visitors of the OPAC).
+
+| Hook Name | Type | Receives | Returns |
+| --- | --- | --- | --- |
+| `abcd_db_path_allowed` | Filter | List of accepted folders, folder of `config.php` | The list, with the folders of the plugin added. A `db_path` sent in the request is used only when it is in this list. |
+| `abcd_db_path` | Filter | Folder chosen so far, folder of `config.php`, folder asked in the request (or `null`) | The folder to use. `null` or an empty string keeps the folder chosen so far. |
+| `abcd_plugin_should_load` | Filter | `true`, slug, data of the plugin in `plugins.json` | `false` leaves the plugin out of this request. Only early plugins can register it, and it is only asked for the other plugins. |
+
+* `abcd_db_path` may be called more than once in a request. Decide by your own data (session, request), not by the folder received.
+* The page stops when the folder returned does not exist or has no `abcd.def`.
+* In the OPAC, a context chosen with `?ctx=` still has priority over `abcd_db_path`.
+* `abcd_plugin_should_load` also closes `plugin.php` and the settings page of the plugin. It does not protect files of the plugin that are opened directly.
+* The API (`abcd-api`) and the OAI provider do not use `config.php`, so these hooks do not run there.
+
+```php
+<?php
+// plugin.json has "load": "early"
+abcd_add_hook('abcd_db_path', function (string $path, string $configured, ?string $asked) {
+    $folders = ['LIB1' => '/var/opt/ABCD/bases-lib1/', 'LIB2' => '/var/opt/ABCD/bases-lib2/'];
+    return $folders[$_SESSION['library'] ?? ''] ?? null;
+});
+```
+
+### Login Hooks
+
+*(Added in v4.2.0)* Another login provider (LDAP, SSO, an SQL database) can check the operators.
+
+| Hook Name | Type | Location | Description |
+| --- | --- | --- | --- |
+| `abcd_login_authenticate` | Filter | `central/common/inc_login_scripts.php` | Checks the user before the `acces` database, LDAP and the emergency login. |
+| `abcd_login_succeeded` | Event | `central/common/inc_login_scripts.php` | After a login. Keys: `login`, `profile`, `ip`, `db_path`. |
+| `abcd_login_failed` | Event | `central/common/inc_login_scripts.php` | Before going back to the login form. Keys: `login`, `ip`, `reason` (`password`, `expired`, `captcha`, `provider`), `detail` (reason given by the provider). |
+| `abcd_login_form` | Filter | `login.php` | Adds HTML to the login page. The second argument is `form` (end of the form) or `after` (below the form). |
+| `abcd_password_change` | Filter | `central/common/inicio.php` | Before the new password is written in `acces`. |
+| `abcd_logout` | Event | `central/common/logout.php` | Before the session is closed. Keys: `login`, `profile`. |
+
+**`abcd_login_authenticate`** receives `null`, the login, the password, the IP address and the purpose, and returns:
+
+| Return | What ABCD does |
+| --- | --- |
+| `null` | Checks the user as always. |
+| `['status' => 'ok', 'identity' => [...]]` | Opens the session of the operator. |
+| `['status' => 'denied', 'reason' => '...']` | Goes back to the login form. `acces` and the emergency login are not tried. |
+| `['status' => 'challenge', 'url' => '...']` | Goes to the URL, for example the page of a second factor. The operator is not logged in yet. |
+
+Any other answer refuses the login. The purpose is `login` or `password_change`: the current password is also checked before it is changed.
+
+> With a second factor, return `challenge` also for `password_change`, unless the operator is already logged in (`$_SESSION['permiso']`). An `ok` opens the session.
+
+Keys of `identity`:
+
+| Key | Description |
+| --- | --- |
+| `login` | Login of the operator (default: what was typed). |
+| `name` | Name to show. |
+| `profile` | Name of the file in `par/profiles/` (required). |
+| `mfn` | Record in `acces`, if any. |
+| `library` | Library of the operator, if any. |
+| `expires` | Last day of the account (`YYYYMMDD`), if any. |
+
+The page of the second factor opens the session when the code is right:
+
+```php
+<?php
+require_once ABCD_CENTRAL_PATH . 'common/inc_login_scripts.php';
+
+$identity = $_SESSION['my_plugin_pending'];   // kept by the plugin before the challenge
+unset($_SESSION['my_plugin_pending']);
+abcd_session_establish($identity);            // profile, permissions, name, library
+abcd_login_complete();                        // new session id and abcd_login_succeeded
+header('Location: /central/common/inicio.php');
+exit;
+```
+
+When a plugin chooses the databases folder by the operator, set your session data inside `abcd_login_authenticate`: the profile is then read from the folder of the operator, and the home page opens there.
+
+**`abcd_password_change`** receives `['handled' => false, 'ok' => false, 'message' => '']`, the login, the current password and the new one. Set `handled` to `true` when the plugin changed (or refused) the password itself, `ok` with the result, and `message` with the text for the operator when it was refused. While `handled` is `false`, ABCD writes the password in `acces`.
 
 ### Circulation, Statistics and Acquisitions Hooks
 
