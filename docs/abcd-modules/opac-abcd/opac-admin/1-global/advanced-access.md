@@ -13,16 +13,27 @@ The **Multi-Context System** allows a single ABCD OPAC installation to serve mul
 Instead of having a hardcoded path to the databases (e.g., `/var/www/bases/`), the system uses a **Mapping Logic**:
 
 1.  **The User Request:** The user accesses a URL like `http://myserver/opac/?ctx=law`.
-2.  **The Lookup:** The system checks the `config_opac.php` file for a "map" that links the alias `law` to a specific physical folder on the server (e.g., `C:/abcd/bases-law/`).
+2.  **The Lookup:** The system checks a "map" that links the alias `law` to a specific physical folder on the server (e.g., `C:/abcd/bases-law/`).
 3.  **The Switch:** If the context is valid, the system sets the internal `$db_path` variable to that specific folder. All subsequent operations (searching, displaying records, loading configuration files) will happen inside that folder.
-4.  **Session Persistence:** The system remembers the current context in the user's session. This ensures that if the user clicks a link that accidentally omits the `?ctx=` parameter, they remain in the correct library.
+4.  **Session Persistence:** The system remembers the current context in the user's session. This ensures that if the user clicks a link that accidentally omits the `?ctx=` parameter, they remain in the correct library. This does not change the databases folder of Central, even in the same browser.
 
 ### 2\. How to Enable It
 
-To enable this feature, you must edit the `config_opac.php` file located in the `opac/` directory (or the central configuration directory, depending on your setup).
+To enable this feature, create the file `content/opac/config_opac_local.php` in `htdocs`. An update of ABCD does not replace this file.
+
+```php
+<?php
+$opac_multi_context = true;
+$opac_strict_mode   = false;
+$opac_context_map   = array(
+    'demo' => 'C:/xampp/htdocs/ABCD2/www/bases-examples_Windows/',
+);
+```
+
+The same variables are also in `central/config_opac.php`, but that file is replaced by each update. If your contexts are written there, the Update Manager copies them to `config_opac_local.php`. If you update by hand, copy them yourself. The next steps explain each variable.
 
 **Step 1: Activate the Feature**
-Locate the `$opac_multi_context` variable and set it to `true`.
+Set `$opac_multi_context` to `true`.
 
 ```php
 $opac_multi_context = true;
@@ -32,7 +43,7 @@ $opac_multi_context = true;
 Strict mode prevents users from accessing the OPAC without specifying a context (which would otherwise load the default/root databases).
 
 ```php
-$opac_strict_mode = true; // Blocks access if ?ctx= is missing
+$opac_strict_mode = true; // Blocks access if ?ctx= or ?base= is missing
 ```
 
 With strict mode on, the OPAC also hides the "Search all collections" link shown beside the selected database, for institutions that require each database to be consulted separately.
@@ -49,6 +60,16 @@ $opac_context_map = array(
 );
 ```
 
+### 3\. What Each Library Has
+
+  * **Settings, formats and databases:** They are in its own folder. Two libraries may have a database with the same name.
+  * **Logo, icon and images of the highlights:** Images uploaded in the OPAC settings are saved in `opac_conf/uploads/` of the databases folder.
+  * **Login of the reader:** It is valid only in the library where it was made.
+
+The OPAC settings in Central are those of the databases folder chosen in the login of Central. The `?ctx=` parameter is not used there. To configure each library, add its folder to `dbpath.dat` and choose it in the login.
+
+A plugin can choose the folder in another way, for example by the database in the address. See the hook `opac_resolve_context` in the [plugin manual](../../../../abcd-advanced/plugins/plugins.md#opac-hooks-opac).
+
 -----
 
 # ⚙️ Important Points of `config_opac.php`
@@ -62,9 +83,9 @@ This section handles PHP settings and loads the core ABCD configurations.
   * **Session Start:** It ensures a PHP session is active to store the user's current context and language.
   * **Central Config:** It includes `central/config.php` to get system-wide defaults.
 
-### Block 2: User Configuration (Edit Here)
+### Block 2: User Configuration
 
-This is where administrators make changes.
+Default values. Your own values go in `content/opac/config_opac_local.php`, which is read at the end of this block.
 
   * **Multi-Context Switches:** As explained above (`$opac_multi_context`, `$opac_strict_mode`).
   * **Context Map:** The list of available libraries (`$opac_context_map`).

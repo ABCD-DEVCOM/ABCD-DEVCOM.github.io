@@ -194,6 +194,8 @@ Below is the current list of available hooks within the ABCD ecosystem, divided 
 | `abcd_compare_translation_menu` | Filter | `central/dbadmin/menu_traducir.php` | Injects custom buttons into the translation comparison interface. |
 | `abcd_topbar_modules` | Filter | `central/common/nav_general_topbar.php` | Allows plugins to dynamically inject or modify available modules in the top navigation bar. |
 | `abcd_after_save_record` | Action | `central/dataentry/` | Fires after a record is saved. Useful for audit trails, webhooks, or background processing. |
+| `abcd_wxis_before` | Filter | `central/common/wxis_llamar.php` | *(Added in v4.2.0)* Asked before each operation of WXIS. A plugin can refuse it (see [Hooks of the WXIS Operations](#hooks-of-the-wxis-operations)). |
+| `abcd_wxis_after` | Action | `central/common/wxis_llamar.php` | *(Added in v4.2.0)* Fires after each operation of WXIS. |
 | `abcd_nav_home_url` | Filter | `central/common/inc_home.php` | Intercepts and overrides the standard Home URL in breadcrumb navigation. |
 | `abcd_nav_back_url` | Filter | `central/common/inc_back.php` | Intercepts and overrides the standard Back URL in breadcrumb navigation. |
 | `abcd_nav_cancel_url` | Filter | `central/common/inc_cancel.php` | Intercepts and overrides the standard Cancel URL in breadcrumb navigation. |
@@ -215,7 +217,7 @@ An early plugin is loaded before `abcd.def` is read. Its `plugin-bootstrap.php` 
 
 * `abcd_db_path` may be called more than once in a request. Decide by your own data (session, request), not by the folder received.
 * The page stops when the folder returned does not exist or has no `abcd.def`.
-* In the OPAC, a context chosen with `?ctx=` still has priority over `abcd_db_path`.
+* In the OPAC, a context chosen with `?ctx=` or by `opac_resolve_context` has priority over `abcd_db_path`.
 * `abcd_plugin_should_load` also closes `plugin.php` and the settings page of the plugin. It does not protect files of the plugin that are opened directly.
 * The API (`abcd-api`) and the OAI provider do not use `config.php`, so these hooks do not run there.
 
@@ -282,6 +284,27 @@ exit;
 When a plugin chooses the databases folder by the operator, set your session data inside `abcd_login_authenticate`: the profile is then read from the folder of the operator, and the home page opens there.
 
 **`abcd_password_change`** receives `['handled' => false, 'ok' => false, 'message' => '']`, the login, the current password and the new one. Set `handled` to `true` when the plugin changed (or refused) the password itself, `ok` with the result, and `message` with the text for the operator when it was refused. While `handled` is `false`, ABCD writes the password in `acces`.
+
+### Hooks of the WXIS Operations
+
+*(Added in v4.2.0)* The scripts of Central that call `wxis_llamar.php` pass through these two hooks. Uses: a limit of records, a read-only period during maintenance, a log of the changes.
+
+**`abcd_wxis_before`** receives `['allow' => true]`, the path of the `.xis` script and the parameters of the call (`base`, `cipar`, `Opcion`, `Mfn`, `ValorCapturado`...). To refuse the operation, return `allow` as `false`. The page stops with the `message`, and with the HTTP `status` (403 when it is not given).
+
+**`abcd_wxis_after`** receives `script` (name of the `.xis` file), `base`, `option` (`Opcion`) and `error` (empty when there was no error).
+
+```php
+<?php
+abcd_add_hook('abcd_wxis_before', function (array $gate, string $script, array $query) {
+    if (($query['Opcion'] ?? '') === 'crear' && my_plugin_is_full($query['base'])) {
+        return ['allow' => false, 'message' => 'This database has reached its limit of records.'];
+    }
+    return $gate;
+});
+```
+
+* These hooks run for every call, also for searches. Return quickly when the operation is not yours.
+* Some pages of `utilities/` (import of ISO files, restore, conversions) call `mx` directly and do not pass through here.
 
 ### Circulation, Statistics and Acquisitions Hooks
 
@@ -430,6 +453,7 @@ The OPAC loads `central/config.php`, so the active plugins are available there t
 
 | Hook Name | Type | Location | Description |
 | --- | --- | --- | --- |
+| `opac_resolve_context` | Filter | `central/config_opac.php` | *(Added in v4.2.0)* Chooses the databases folder of the page. Receives `null`, the database (`?base=`) and the context (`?ctx=`) of the address. Only for [early plugins](#early-plugins-and-the-databases-folder). |
 | `opac_head_end` | Action | `opac/templates/default/layout/html_head.php` | Fires immediately before the `</head>` tag. Ideal for injecting custom CSS, meta tags, and early scripts (e.g., SEO tags, dark mode styles). |
 | `opac_topbar_menu` | Action | `opac/templates/default/views/topbar.php` | Allows plugins to inject new navigation links or buttons directly into the OPAC's main topbar menu. |
 | `opac_sidebar_facets` | Filter | `opac/functions/facets.php` | Fires at the end of the sidebar facets rendering. Receives `''` and the search expression. Useful for injecting external API widgets (e.g., author biographies, event calendars, related links). |
@@ -437,6 +461,17 @@ The OPAC loads `central/config.php`, so the active plugins are available there t
 | `opac_footer_end` | Action | `opac/templates/default/layout/page_end.php` | Fires right before the `</body>` tag. Perfect for loading heavy scripts, analytics trackers, or chatbots without blocking rendering. |
 | `opac_user_status` | Filter | `opac/myabcd/my-functions.php` (`getUserStatus()`) | *(Added after v4.1.0)* The data of **My Account** (loans, suspensions, fines, reservations) read from the circulation databases. A loan plugin can add its own items or replace the lists. |
 | `opac_account_sections` | Filter | `opac/templates/default/views/my_account.php` | *(Added after v4.1.0)* Appends HTML sections at the end of **My Account**. Receives `''` and the reader's code. |
+
+**`opac_resolve_context`** is asked before the [context map](../../abcd-modules/opac-abcd/opac-admin/1-global/advanced-access.md). Return the path of a databases folder, or `null` to leave the choice to the map and to the session. The OPAC remembers the folder for the next pages of the visitor. `abcd.def` was already read at this point: when each folder has its own `abcd.def`, return the same folder in `abcd_db_path` too.
+
+```php
+<?php
+// plugin.json has "load": "early"
+abcd_add_hook('opac_resolve_context', function (?string $path, string $base, string $ctx) {
+    $folders = ['law' => '/var/opt/ABCD/bases-law/', 'maps' => '/var/opt/ABCD/bases-maps/'];
+    return $folders[$base] ?? $path;
+});
+```
 
 **`opac_user_status`** receives the status array and the reader's code, and must return the array:
 
@@ -555,8 +590,43 @@ if (isset($contenido[1]) && str_starts_with($contenido[1], "MFN:")) {
 }
 ```
 
+### Copying a Database
+
+*(Added in v4.2.0)* `abcd_db_copy()` creates a new, empty database with the definition of another one. It does the same as **Create database** from an existing database, without a page.
+
+```php
+<?php
+include_once $abcdPath . "/common/inc_db_copy.php";
+
+$result = abcd_db_copy([
+    'src_base'    => 'marc',
+    'dst_base'    => 'maps',
+    'description' => 'Maps',
+    'langs'       => ['en', 'es'],
+]);
+if (!$result['ok']) echo implode('<br>', $result['errors']);
+```
+
+| Option | Description |
+| --- | --- |
+| `src_base`, `dst_base` | Database to copy and name of the new one. Required. |
+| `src_path`, `dst_path` | Databases folders. By default, the folder in use. |
+| `description` | Text for `bases.dat`. |
+| `unicode`, `cisis_version` | For `dr_path.def`. By default, the values of the source. |
+| `langs` | Languages to copy. By default, all. |
+| `folders` | Folders to copy. By default `ayudas`, `cnv`, `def`, `loans` and `pfts`. Add `opac` for the settings of the OPAC. |
+| `link_unchanged` | `true` makes hard links for the files that are equal in both databases, to save disk space. |
+| `overwrite` | `true` accepts a folder that already exists. |
+
+The function returns `ok`, `errors` and `log`. The database is added to `bases.dat`, but not to the list of the OPAC (`opac_conf`).
+
+:::warning
+A linked file is one file in two databases. Editing it in one of them changes both. Use `link_unchanged` only when the formats and definitions will not be edited.
+:::
+
 ## 9. Recommended Security Practices
 
+* **Rights:** *(Added in v4.2.0)* `abcd_has_right(['CENTRAL_DBUTILS'], $base)` and `abcd_can_use_base($base)`, in `central/common/inc_page_access.php`, tell what the profile of the operator allows. The names of the rights are in `central/dbadmin/profiles.tab`.
 * **Direct Access:** Always use the `PluginBridge` check at the top of internal `.php` files to prevent internal scripts from being executed directly via a URL browser request.
 * **Request Method Enforcement:** When processing forms or AJAX endpoints, block unauthorized access via `GET`:
   ```php
