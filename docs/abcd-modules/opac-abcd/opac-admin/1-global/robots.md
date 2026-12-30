@@ -241,7 +241,7 @@ Above the limit the visitor gets `429 Too Many Requests` with a `Retry-After` he
 | Field | Default | Meaning |
 | :--- | :--- | :--- |
 | **Limit the pages built at the same time** | On | Switch of the limit. |
-| **Slots** | `0` (automatic) | How many pages can be built at the same moment. Automatic means 4 per processor of the server, between 4 and 64. |
+| **Slots** | `0` (automatic) | How many pages can be built at the same moment. Automatic means 4 per processor of the server, between 4 and 64. When PHP cannot read `/proc` (`open_basedir`), tell the number of processors in Apache with `SetEnv NUMBER_OF_PROCESSORS 2`. |
 
 When all the slots are taken, the OPAC gives priority to the people already using it:
 

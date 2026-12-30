@@ -80,6 +80,7 @@ The `config_opac.php` file is the brain of the OPAC. It is structured into logic
 
 This section handles PHP settings and loads the core ABCD configurations.
 
+  * **Errors:** Since v4.2.0 `display_errors` of `php.ini` decides if PHP warnings are shown on the page. Turn it off on a public server and read them in the log.
   * **Session Start:** It ensures a PHP session is active to store the user's current context and language.
   * **Central Config:** It includes `central/config.php` to get system-wide defaults.
 
@@ -110,11 +111,11 @@ Controls the search behavior:
 
 A robust logic to determine the interface language, prioritized as follows:
 
-1.  **Session (Admin):** If an administrator is logged in, their language preference wins.
-2.  **URL Request:** If the user clicks a flag (`?lang=pt`), that choice takes precedence and is saved.
-3.  **Session (Visitor):** Remembers the visitor's choice during navigation.
-4.  **Browser:** Tries to detect the browser's default language.
-5.  **Default:** Falls back to the system default.
+1.  **URL Request:** If the user clicks a flag (`?lang=pt`), that choice takes precedence and is saved.
+2.  **Session or cookie (Visitor):** Remembers the visitor's choice during navigation.
+3.  **Browser:** The first language asked by the browser that is installed (`opac_conf/<lang>/lang.tab`).
+4.  **Session (Central):** The language of Central, when the browser asks for none.
+5.  **Default:** The line `lang=` of `opac_conf/opac.def` (for example `lang=pt`). Without it, or when that language is not installed, English is used, and then the first installed language.
 
 ### Block 6: Visual and Functional Settings
 

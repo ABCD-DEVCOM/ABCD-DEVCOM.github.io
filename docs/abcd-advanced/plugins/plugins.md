@@ -202,6 +202,8 @@ Below is the current list of available hooks within the ABCD ecosystem, divided 
 | `abcd_menu_home_action` | Filter | `central/dataentry/menu_main.php` | Intercepts the JavaScript action of the DataEntry Home button to handle contextual routing inside iframes. |
 | `dataentry_toolbar_search` | Filter | `central/dataentry/menu_main.php` | *(Added in v4.1.0)* Fires immediately after the `busqueda_palabras` quick-search input in the cataloging toolbar. Ideal for injecting advanced search triggers or contextual tool buttons. |
 | `dataentry_footer` | Filter | `central/dataentry/menu_main.php` | *(Added in v4.1.0)* Fires right before the closing `</body>` tag of the cataloging toolbar frame. Ideal for injecting hidden modals, slide-out sidebars, stylesheets, and scripts into the DataEntry interface. |
+| `dataentry_field_actions` | Filter | `central/dataentry/dibujarhojaentrada.php` | *(Added in v4.2.0)* HTML at the end of the actions cell of each field of the data entry form, after the buttons of ABCD. Callback: `(string $html, string $tag, string $base): string`. |
+| `dataentry_input_attributes` | Filter | `central/dataentry/editor/helpers/HookHelper.php` | *(Added in v4.2.0)* Extra attributes of each input, textarea and select of the form and of the window that edits the subfields. Callback: `(array $attributes, string $tag, string $base, string $subfield): array`. See [Example 9](#example-9-buttons-and-autocomplete-in-the-data-entry-form). |
 
 ### Early Plugins and the Databases Folder
 
@@ -462,14 +464,21 @@ The OPAC loads `central/config.php`, so the active plugins are available there t
 | `opac_user_status` | Filter | `opac/myabcd/my-functions.php` (`getUserStatus()`) | *(Added after v4.1.0)* The data of **My Account** (loans, suspensions, fines, reservations) read from the circulation databases. A loan plugin can add its own items or replace the lists. |
 | `opac_account_sections` | Filter | `opac/templates/default/views/my_account.php` | *(Added after v4.1.0)* Appends HTML sections at the end of **My Account**. Receives `''` and the reader's code. |
 
-**`opac_resolve_context`** is asked before the [context map](../../abcd-modules/opac-abcd/opac-admin/1-global/advanced-access.md). Return the path of a databases folder, or `null` to leave the choice to the map and to the session. The OPAC remembers the folder for the next pages of the visitor. `abcd.def` was already read at this point: when each folder has its own `abcd.def`, return the same folder in `abcd_db_path` too.
+**`opac_resolve_context`** is asked before the [context map](../../abcd-modules/opac-abcd/opac-admin/1-global/advanced-access.md). Return one of these:
+
+* `null`: the choice is left to the map and to the session.
+* The path of a databases folder (string). The context stays the one of the address.
+* `['folder' => $path, 'ctx' => 'law']`: also the context of the page (letters, digits, `_` and `-`, up to 64). The links and forms of the OPAC carry it as `?ctx=law`, and the plugin receives it in the next page, where the address may have no database.
+
+The OPAC remembers the folder for the next pages of the visitor. `abcd.def` was already read at this point: when each folder has its own `abcd.def`, return the same folder in `abcd_db_path` too.
 
 ```php
 <?php
 // plugin.json has "load": "early"
-abcd_add_hook('opac_resolve_context', function (?string $path, string $base, string $ctx) {
+abcd_add_hook('opac_resolve_context', function ($path, string $base, string $ctx) {
     $folders = ['law' => '/var/opt/ABCD/bases-law/', 'maps' => '/var/opt/ABCD/bases-maps/'];
-    return $folders[$base] ?? $path;
+    $name = isset($folders[$base]) ? $base : $ctx;
+    return isset($folders[$name]) ? ['folder' => $folders[$name], 'ctx' => $name] : $path;
 });
 ```
 
@@ -823,6 +832,50 @@ abcd_add_hook('opac_account_sections', function (string $html, string $user = ''
 ```
 
 > Data shown in the OPAC is HTML: escape every value that comes from your database with `htmlspecialchars()`.
+
+### Example 9: Buttons and Autocomplete in the Data Entry Form
+`dataentry_field_actions` puts a button beside a field. `dataentry_input_attributes` marks the inputs that the script of the plugin will use.
+
+```php
+<?php
+abcd_add_hook('dataentry_field_actions', function (string $html, string $tag, string $base): string {
+    if ($base === 'marc' && $tag === '90') {
+        $html .= "<a class='bt-fdt' href='javascript:void(0)' onclick='myPluginCutter()'>Cutter</a>";
+    }
+    return $html;
+});
+
+abcd_add_hook('dataentry_input_attributes', function (array $attributes, string $tag, string $base, string $subfield): array {
+    if ($base === 'marc' && $tag === '650' && $subfield === 'a') {
+        $attributes['data-my-plugin'] = 'subjects';
+        $attributes['autocomplete'] = 'off';
+    }
+    return $attributes;
+});
+
+abcd_add_hook('abcd_header_end', function (string $html): string {
+    return $html . '<script src="/content/plugins/my-plugin/assets/js/fields.js"></script>';
+});
+```
+
+```js
+// One listener for the page: it also works in the rows added later
+document.addEventListener('input', function (e) {
+    const input = e.target.closest('[data-my-plugin="subjects"]');
+    if (input) showSuggestions(input);
+});
+
+function useSuggestion(input, text) {
+    input.value = text;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+```
+
+* `$subfield` is `''` for the whole field, the code of the subfield, or `I1` and `I2` for the indicators defined with the type `IND`.
+* An input with attributes of a plugin also receives `data-abcd-tag` and `data-abcd-subfield`.
+* Only `data-*`, `aria-*`, `autocomplete`, `list`, `placeholder`, `spellcheck` and `inputmode` are accepted. Use only ASCII characters in the values: the page has the character set of the database.
+* With `SUBFIELDS_INLINE=Y` the field `tag90` is hidden and is built from its subfields. Write in the input of the subfield and fire `change`, as in the example.
+* The document receives the event `abcd:fields-changed` (`event.detail.tag`) when a row is added and when the window of the subfields is drawn again. Use it for elements that the plugin puts beside the inputs.
 
 ## 11. The Ecosystem and Official Repository
 

@@ -18,11 +18,11 @@ The OPAC is highly customizable. Almost every aspect—from the logo to the sear
 <Video src="https://www.youtube.com/embed/iQQDEAl5MP4" />
 
 
-1.  Log in to the **Central Module** with a user that has the **CENTRAL_ALL** permission (system administrator). Other users cannot open the OPAC settings.
+1.  Log in to the **Central Module** with a user that has the **CENTRAL_ALL** permission (system administrator) or, since v4.2.0, the permission **Configure the OPAC** (`CENTRAL_OPACCONF`). See [Who can configure the OPAC](#who-can-configure-the-opac).
 
 ![Central Module](../../../media/abcd-modules/opac-abcd/opac-admin/opac-admin-001.png)
 
-2.  Go to **OPAC Configuration** (usually an icon in the main toolbar or a menu option).
+2.  Go to **OPAC Configuration**: the **OPAC** button in *Configure ABCD*, or in the *Administration* box of the home page when the profile is not `adm`.
 
 ![OPAC Configuration](../../../media/abcd-modules/opac-abcd/opac-admin/opac-admin-002.png)
 
@@ -62,6 +62,15 @@ Changes made in this module affect the `opac.def` and `*.def` files located in t
 
 :::
 
+<a id="who-can-configure-the-opac"></a>
+
+### Who can configure the OPAC
+
+A profile with **Configure the OPAC** (`CENTRAL_OPACCONF`) can take care of the OPAC without the other rights of the administrator. It is marked in the *Administration* tab of the [profile](../../../abcd-administration/access-management/profiles.md).
+
+* The operator configures only the databases of the profile. In **Available databases** the other databases are not shown and stay as they are.
+* Pages about the whole server still require **CENTRAL_ALL** and are not shown in the menu: e-mail, external sources, robots and indexing, OAI-PMH harvest, diagnostics, themes and theme of a database.
+
 :::note Security
-Every page of the OPAC settings checks the **CENTRAL_ALL** permission, and forms are saved only when they come from the same session (a hidden token is sent with them). If you see *"Not saved: the form did not come from this session"*, open the page again and repeat the change.
+Every page of the OPAC settings checks these permissions, and forms are saved only when they come from the same session (a hidden token is sent with them). If you see *"Not saved: the form did not come from this session"*, open the page again and repeat the change.
 :::
