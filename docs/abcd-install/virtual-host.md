@@ -61,7 +61,9 @@ Listen ${ABCD_PORT}
         AddHandler cgi-script .exe
         # For Linux binaries without extension:
         SetHandler cgi-script
-        Require all granted
+        # The engine (wxis) is called by ABCD itself, from the same machine.
+        # Keep it reachable only from the local host, not from the open web.
+        Require local
     </Directory>
 
     # --- ALIAS FOR BASES (Images and Documents) ---
@@ -80,6 +82,29 @@ Listen ${ABCD_PORT}
 </VirtualHost>
 
 ```
+
+:::warning Keep the engine (cgi-bin) local
+The `cgi-bin` directory holds the ABCD engine (`wxis`). ABCD calls it from the
+server itself, so there is no reason for it to answer requests coming straight
+from the open web. The block above uses `Require local`, which lets only the
+local host reach it. The sample Windows configuration shipped with ABCD does the
+same.
+
+Two cases need attention:
+
+* **ABCD behind a reverse proxy or CDN on another machine.** If ABCD runs in
+  POST mode (`$postMethod = 1`, the default), ABCD's own calls arrive through the
+  proxy and would also be refused by `Require local`. Either put the proxy on the
+  same machine, configure Apache to trust the proxy (`mod_remoteip`), or switch
+  ABCD to direct calls by setting `$postMethod = 0` in `central/config.php` and
+  then use `Require all denied` here.
+* **OAI-PMH provider.** If you publish records through the OAI-PMH provider, it
+  needs the engine. Serve it from its own, separate rule instead of opening the
+  whole `cgi-bin`.
+
+ABCD's **System Diagnostics** page shows whether `cgi-bin` is still reachable from
+outside, so you can confirm the setting after a change.
+:::
 
 ### Activation
 

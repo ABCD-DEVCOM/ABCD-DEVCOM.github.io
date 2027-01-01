@@ -51,7 +51,29 @@ If a database appears in the main menu selection but gives an error (e.g., "brea
 :::
 
 
-## 3. Log Viewer
+## 3. Server Access Check
+
+The engine (`wxis`, under `cgi-bin`) is meant to be called by ABCD itself, from the
+same machine. If the web server is configured to let the engine answer requests
+coming straight from the open web, anyone could call it directly.
+
+The dashboard runs a quick check and shows one of:
+
+* **Closed** — the engine refuses outside requests (`Require local` in the virtual
+  host). This is the recommended state.
+* **Open** — the engine answers outside requests. Review the `cgi-bin` block of your
+  virtual host and set `Require local` (see *Virtual Host Configuration*).
+* **Local** — the check could not tell because you are browsing from the server
+  itself; open ABCD from another computer to see the real result.
+
+:::tip Display formats
+ABCD restricts the functions that a display format (PFT) sent in a request may use.
+Formats that are already stored in the databases are not affected. If an operator
+needs a format that uses a restricted function, store it with the database rather
+than sending it in the request.
+:::
+
+## 4. Log Viewer
 
 ABCD features a PHP error log viewer that allows for easy system debugging via the interface. The main purpose is to inform the system administrator of what is happening without the need to access the server directly.
 
